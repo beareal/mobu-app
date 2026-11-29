@@ -865,7 +865,10 @@ document.addEventListener('visibilitychange', function() {
             if (isEpilogueReadyPending()) showEpilogueReadyPopup();
             return;
         }
-        checkAndShowSaboriBanner();
+        const bannerAllowedScreens = ['screen-home', 'screen-profile', 'screen-settings'];
+        if (bannerAllowedScreens.includes(currentScreenId)) {
+            checkAndShowSaboriBanner();
+        }
     }
 });
 
