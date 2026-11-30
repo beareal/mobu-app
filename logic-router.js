@@ -2676,7 +2676,7 @@ const SLOT_DIALOGUES = [
     { taskId: 'task-select-3', type: 'all', displayTime: 'now', text: '最近はフルーツがあるから、\nという理由で朝が好きになってきました。\n○○はどうですか？' },
 
     // ③⑬ スキンケア task-select-10（朝版・夜版・汎用）
-    { taskId: 'task-select-10', type: 'morning', displayTime: 'now', text: 'よく眠れました？\n○○の肌も労わってあげてくださいね' },
+    { taskId: 'task-select-10', type: 'morning', displayTime: 'now', text: '昨日の夜はよく眠れました？\n○○の肌も労わってあげてくださいね' },
     { taskId: 'task-select-10', type: 'morning', displayTime: 'now', text: '朝のスキンケア、急いでるとつい雑になっちゃうんですよね。\n今日はゆっくり、ちょっとだけ丁寧にしてみます？' },
     { taskId: 'task-select-10', type: 'afternoon', displayTime: 'now', text: 'さっき鏡を見て、朝のスキンケアを適当に済ませたのを後悔しました…。\nやっぱり朝の保湿って大事ですね。\n夜はしっかり、自分の肌を労わってあげようと思います。' },
     { taskId: 'task-select-10', type: 'afternoon', displayTime: 'now', text: '今日の夜は、撮り溜めしてたドラマ見ながらスキンケアがんばる予定です。\n楽しい事とセットにするとセルフケアも楽しいですね👍\n○○も何か好きな事とセットにしてますか？' },
