@@ -2013,6 +2013,7 @@ setTimeout(() => {
                             beachImage.onclick = null;
                                                        blocker.style.display = 'block';
                             localStorage.setItem('isEndingViewed', 'true');
+                            if (localStorage.getItem('talkAbandonRescuePending') === '40') { localStorage.removeItem('talkAbandonRescuePending'); }
                             playBlinkVideo(() => {
                                 showScreen('screen-home');
                             });
