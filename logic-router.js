@@ -2149,6 +2149,7 @@ cafeScreen.onclick = function() {
 
            cafeScreen.onclick = null;
             setIsWatched(milestone, true);
+            if (localStorage.getItem('talkAbandonRescuePending') === String(milestone)) { localStorage.removeItem('talkAbandonRescuePending'); }
             clearCafeExitTime(milestone);
             playFadeTransition(() => {
                 showScreen('screen-home');
@@ -2226,6 +2227,7 @@ function handleCafeEvent(milestone) {
         } else {
             cafeScreen.onclick = null;
             setIsWatched(milestone, true);
+            if (localStorage.getItem('talkAbandonRescuePending') === String(milestone)) { localStorage.removeItem('talkAbandonRescuePending'); }
             playFadeTransition(() => {
                 showScreen('screen-home');
             });
