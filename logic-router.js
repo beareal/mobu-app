@@ -3735,6 +3735,9 @@ showFakeNotification('モブ君', pendingOneeMessage, (localStorage.getItem('one
         return;
     }
 
+    const recoveryFollowUpShownAt = parseInt(localStorage.getItem('recoveryFollowUpShownAt') || '0', 10);
+    if (recoveryFollowUpShownAt && Date.now() - recoveryFollowUpShownAt < 60 * 60 * 1000) return;
+
     showSlotMessage();
 }
 const talkAbandonRescueBannerDialogues = {
