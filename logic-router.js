@@ -776,6 +776,7 @@ if (tappedNotificationData && JSON.parse(tappedNotificationData).type === 'retur
 
 } else if (tappedNotificationData && JSON.parse(tappedNotificationData).type === 'recovery') {
       localStorage.setItem('recoveryFollowUpTalkShown', 'true');
+    if (!localStorage.getItem('recoveryFollowUpShownAt')) { localStorage.setItem('recoveryFollowUpShownAt', Date.now().toString()); }
     setIsWaitingForRecoveryPhase2(false);
     localStorage.removeItem('recoveryFollowUpFixedDialogue');
     const notification = JSON.parse(tappedNotificationData);
@@ -1166,7 +1167,7 @@ const fakeBanner = document.getElementById('fake-notification-banner');
                                                           oneeMessageUsed = true;
                          }
 
-localStorage.removeItem('recoveryFollowUpFixedDialogue'); localStorage.removeItem('recoveryFollowUpTalkShown');
+localStorage.removeItem('recoveryFollowUpFixedDialogue'); localStorage.removeItem('recoveryFollowUpTalkShown'); localStorage.removeItem('recoveryFollowUpShownAt');
                          setIsWaitingForRecoveryPhase2(true);
                          const oneeResumePrevTotal = getPreviousTotalTasks();
 const oneeResumeCurrentTotal = getTotalTasksCompleted();
@@ -1236,6 +1237,7 @@ if (!followUpRaw) {
                      appendLineMessage('user', followUpUserReactions[followUpLevel], initialDelay);
                      initialDelay += 1500;
 localStorage.setItem('recoveryFollowUpTalkShown', 'true');
+                     if (!localStorage.getItem('recoveryFollowUpShownAt')) { localStorage.setItem('recoveryFollowUpShownAt', Date.now().toString()); }
                      setIsWaitingForRecoveryPhase2(false);
                      localStorage.removeItem('recoveryFollowUpFixedDialogue');           
                      oneeMessageUsed = true;
