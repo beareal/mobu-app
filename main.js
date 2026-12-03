@@ -844,6 +844,7 @@ document.addEventListener('visibilitychange', function() {
                     break;
                 }
             }
+            handleTalkReplayHiddenOnTalkScreen();
         }
     } else if (document.visibilityState === 'visible') {
         const hasTalkEventResume = localStorage.getItem('closedOnTalkBeforeEvent') === 'true' && !localStorage.getItem('talkAbandonRescueBackLeft') && Date.now() - parseInt(localStorage.getItem('lastCompletionTimestamp') || '0', 10) <= 24 * 60 * 60 * 1000;

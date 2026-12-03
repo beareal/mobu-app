@@ -1226,6 +1226,7 @@ if (!followUpRaw) {
 
                          followUpMobuLine = followUpRaw.replace(/○○/g, followUpNickname);
                      }
+                     localStorage.setItem('replayFollowUpDialogue', followUpMobuLine);
                      appendLineMessage('mobu', followUpMobuLine, initialDelay);
                      initialDelay += 1500;
 
@@ -1815,6 +1816,105 @@ function willCafeEventTriggerNow() {
     }
     return false;
 }
+
+function getTalkReplayTargetMilestone() {
+    const previousTotal = getPreviousTotalTasks();
+    const currentTotal = getTotalTasksCompleted();
+    for (const milestone of [10, 20, 30, 40]) {
+        if (isEventMilestoneResolved(milestone)) continue;
+        if (getIsInvited(milestone) || (previousTotal < milestone && currentTotal >= milestone)) {
+            return milestone;
+        }
+    }
+    return 0;
+}
+
+function determineTalkReplayVariant() {
+    if (localStorage.getItem('oneeResumeMilestone')) return 'onee';
+    if (localStorage.getItem('recoveryFollowUpTalkShown') === 'true' || getIsWaitingForRecoveryPhase2()) return 'followup';
+    const bannerType = localStorage.getItem('currentBannerType');
+    let slotInfo = null;
+    try { slotInfo = JSON.parse(localStorage.getItem('currentBannerSlotInfo') || 'null'); } catch (e) { slotInfo = null; }
+    const isSabori = (slotInfo && slotInfo.slot === 'sabori') || !!localStorage.getItem('saboriPendingDialogue');
+    if (bannerType === 'periodic' || bannerType === 'sabori' || isSabori || getPendingBanners().length > 0) return 'slot';
+    return 'normal';
+}
+
+function getTalkReplaySlotBannerText() {
+    const nickname = localStorage.getItem('nickname') || 'あなた';
+    let slotInfo = null;
+    try { slotInfo = JSON.parse(localStorage.getItem('currentBannerSlotInfo') || 'null'); } catch (e) { slotInfo = null; }
+    if (slotInfo && slotInfo.slot === 'sabori') {
+        try {
+            const saboriPending = JSON.parse(localStorage.getItem('saboriPendingDialogue') || 'null');
+            if (saboriPending && saboriPending.text) return saboriPending.text.replace(/○○/g, nickname);
+        } catch (e) {}
+        return '';
+    }
+    let fixedDialogue = null;
+    if (slotInfo && slotInfo.date && slotInfo.slot) {
+        try { fixedDialogue = JSON.parse(localStorage.getItem(`fixedSlotDialogue_${slotInfo.date}_${slotInfo.slot}`) || 'null'); } catch (e) { fixedDialogue = null; }
+    }
+    if (!fixedDialogue) fixedDialogue = getFixedSlotDialogue();
+    if (fixedDialogue && fixedDialogue.text) return fixedDialogue.text.replace(/○○/g, nickname);
+    const pendingBanners = getPendingBanners();
+    if (pendingBanners.length > 0 && pendingBanners[0].text) return pendingBanners[0].text.replace(/○○/g, nickname);
+    return '';
+}
+
+function buildTalkReplayContext(milestone) {
+    const variant = determineTalkReplayVariant();
+    const nickname = localStorage.getItem('nickname') || 'あなた';
+    const reportTask = localStorage.getItem('currentReportTask') || '';
+    const reportText = reportTask ? (userReplyDialogues.taskReports[reportTask] || `【${reportTask}】、できた♪`) : '';
+    const reactionText = (localStorage.getItem('savedTaskReactionText') || localStorage.getItem('replayReactionText') || '').replace(/○○/g, nickname);
+    let bannerText = '';
+    let recoveryText = '';
+    if (variant === 'onee') {
+        bannerText = (localStorage.getItem('replayBannerText') || localStorage.getItem('oneeResumeBanner') || localStorage.getItem('pendingOneeMessage') || '').replace(/○○/g, nickname);
+        recoveryText = (localStorage.getItem('oneeResumeRecovery') || localStorage.getItem('replayRecoveryText') || '').replace(/○○/g, nickname);
+    } else if (variant === 'followup') {
+        let followUpText = localStorage.getItem('replayFollowUpDialogue') || localStorage.getItem('recoveryFollowUpFixedDialogue') || '';
+        if (!followUpText) {
+            try {
+                const resumeData = JSON.parse(localStorage.getItem('talkResumeData') || 'null');
+                if (resumeData && resumeData.type === 'recovery' && resumeData.message) followUpText = resumeData.message;
+            } catch (e) {}
+        }
+        bannerText = followUpText.replace(/○○/g, nickname);
+    } else if (variant === 'slot') {
+        bannerText = getTalkReplaySlotBannerText();
+    }
+    return { milestone, variant, reportTask, reportText, reactionText, bannerText, recoveryText };
+}
+
+function saveTalkReplayContext(milestone) {
+    localStorage.setItem('talkReplayContext', JSON.stringify(buildTalkReplayContext(milestone)));
+}
+
+function clearTalkReplayIfResolved() {
+    const pending = localStorage.getItem('talkReplayPending');
+    if (!pending) return;
+    const milestone = parseInt(pending, 10);
+    if (![10, 20, 30, 40].includes(milestone)) return;
+    if (!isEventMilestoneResolved(milestone)) return;
+    localStorage.removeItem('talkReplayPending');
+    localStorage.removeItem('talkReplayContext');
+}
+
+function handleTalkReplayHiddenOnTalkScreen() {
+    const milestone = getTalkReplayTargetMilestone();
+    if (!milestone) return;
+    localStorage.setItem('talkReplayPending', String(milestone));
+    const invited = getIsInvited(milestone);
+    let context = null;
+    try { context = JSON.parse(localStorage.getItem('talkReplayContext') || 'null'); } catch (e) { context = null; }
+    const contextMatches = context && String(context.milestone) === String(milestone);
+    if (!invited || !contextMatches) {
+        saveTalkReplayContext(milestone);
+    }
+}
+
 function checkAndSetupEvent() {
     const previousTotal = getPreviousTotalTasks();
     const currentTotal = getTotalTasksCompleted();
@@ -1880,6 +1980,7 @@ function checkAndSetupEvent() {
 
         // 招待済フラグをON
         setIsInvited(eventTriggeredMilestone, true);
+        saveTalkReplayContext(eventTriggeredMilestone);
 
         // 現在のinitialDelayを取得するため、チャット欄の最後のメッセージ数から推定
         // リアクションメッセージの後に連投するため1000ms間隔で3通表示
