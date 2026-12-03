@@ -1230,9 +1230,9 @@ if (!followUpRaw) {
                      initialDelay += 1500;
 
                      const followUpUserReactions = {
-                         lv1: `ありがと～🫶これからはお互い無理せず、私たちのペースで進めていきましょう！あ、そういえば、${userTaskReportText}`,
-                         lv2: `そういえば最近のモブ君ちょっと面白かったかも😂\nでもやっぱりいつもの感じが一番落ち着きますね。また一緒にゆるく頑張ろ！それはそうと、${userTaskReportText}`,
-                         lv3: `こちらこそ、そう言ってもらえて嬉しい🥹また一緒に少しずつ積み重ねていこうね✨あ、ちなみにね、${userTaskReportText}`
+                         lv1: `あ、そういえば、${userTaskReportText}`,
+                         lv2: `それはそうと、${userTaskReportText}`,
+                         lv3: `あ、ちなみにね、${userTaskReportText}`
                      };
                      appendLineMessage('user', followUpUserReactions[followUpLevel], initialDelay);
                      initialDelay += 1500;
