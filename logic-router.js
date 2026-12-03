@@ -1234,16 +1234,62 @@ if (!followUpRaw) {
                          lv2: `それはそうと、${userTaskReportText}`,
                          lv3: `あ、ちなみにね、${userTaskReportText}`
                      };
-                     appendLineMessage('user', followUpUserReactions[followUpLevel], initialDelay);
-                     initialDelay += 1500;
+                     const followUpPrevTotal = getPreviousTotalTasks();
+                     const followUpCurrentTotal = getTotalTasksCompleted();
+                     let followUpCrossedMilestone = false;
+                     for (const followUpMilestone of [10, 20, 30, 40]) {
+                         if (followUpPrevTotal < followUpMilestone && followUpCurrentTotal >= followUpMilestone) {
+                             followUpCrossedMilestone = true;
+                             break;
+                         }
+                     }
+                     const markRecoveryFollowUpDone = () => {
 localStorage.setItem('recoveryFollowUpTalkShown', 'true');
-                     if (!localStorage.getItem('recoveryFollowUpShownAt')) { localStorage.setItem('recoveryFollowUpShownAt', Date.now().toString()); }
-                     setIsWaitingForRecoveryPhase2(false);
-                     localStorage.removeItem('recoveryFollowUpFixedDialogue');           
-                     oneeMessageUsed = true;
-                     const recoveryHomeBannerEl = document.getElementById('fake-notification-banner'); if (recoveryHomeBannerEl) { recoveryHomeBannerEl.classList.remove('show'); }
-                 }
-                if (!oneeMessageUsed && isBannerCurrentlyShown()) {
+                         if (!localStorage.getItem('recoveryFollowUpShownAt')) { localStorage.setItem('recoveryFollowUpShownAt', Date.now().toString()); }
+                         setIsWaitingForRecoveryPhase2(false);
+                         localStorage.removeItem('recoveryFollowUpFixedDialogue');
+                         oneeMessageUsed = true;
+                         const recoveryHomeBannerEl = document.getElementById('fake-notification-banner'); if (recoveryHomeBannerEl) { recoveryHomeBannerEl.classList.remove('show'); }
+                     };
+                     if (!followUpCrossedMilestone) {
+                         markRecoveryFollowUpDone();
+                     }
+                     showGenericStampReplySelector(function (stampSrc) {
+                         appendUserStampMessage(stampSrc);
+                         appendLineMessage('user', followUpUserReactions[followUpLevel], 1000);
+                         initialDelay = 2500;
+                         if (followUpCrossedMilestone) {
+                             markRecoveryFollowUpDone();
+                         }
+                         if (!oneeMessageUsed) {
+                             appendLineMessage('user', userTaskReportText, initialDelay);
+                             initialDelay += 1000;
+                         }
+                         const nickname = localStorage.getItem('nickname') || 'あなた';
+                         const taskReactionText = pickTaskReactionDialogue(reportedTask).replace(/○○/g, nickname);
+                                         appendLineMessage('mobu', taskReactionText, initialDelay);
+                         localStorage.setItem('replayReactionText', taskReactionText);
+        initialDelay += 1000;
+                         setTimeout(() => {
+
+                             if (getMoodTimeSlot() !== 'midnight' && getTotalTasksCompleted() < 40 && Math.random() < 0.3) {
+                                 showGenericStampReplySelector(function (stampSrc) { appendUserStampMessage(stampSrc); startMoodSharing(shouldGlowBackButton); });
+                                                    } else {
+                             if (shouldGlowBackButton) {
+                                 window.startBackButtonGlowTimer(taskReactionText.length, 1000);
+                             }
+  showGenericStampReplySelector(function (stampSrc) {
+
+    appendUserStampMessage(stampSrc);
+localStorage.removeItem('talkResumeData'); localStorage.removeItem('talkStampPending'); localStorage.removeItem('talkResumeMark');
+localStorage.setItem('talkReadConfirmedTime', Date.now().toString());
+checkAndSetupEvent();
+    if (localStorage.getItem('recoveryFollowUpTalkShown') === 'true') { localStorage.removeItem('recoveryFollowUpFixedDialogue'); localStorage.removeItem('recoveryFollowUpTalkShown'); setIsWaitingForRecoveryPhase2(false); }
+});
+                         }
+                     }, initialDelay + 1000);
+                     });
+                 } else if (!oneeMessageUsed && isBannerCurrentlyShown()) {
                     handleBannerAwareTaskReport(reportedTask, userTaskReportText, initialDelay, shouldGlowBackButton);
                  } else {
                      if (!oneeMessageUsed) {
