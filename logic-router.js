@@ -1836,7 +1836,7 @@ function determineTalkReplayVariant() {
     let slotInfo = null;
     try { slotInfo = JSON.parse(localStorage.getItem('currentBannerSlotInfo') || 'null'); } catch (e) { slotInfo = null; }
     const isSabori = (slotInfo && slotInfo.slot === 'sabori') || !!localStorage.getItem('saboriPendingDialogue');
-    if (bannerType === 'periodic' || bannerType === 'sabori' || isSabori || getPendingBanners().length > 0) return 'slot';
+    if (bannerType === 'periodic' || bannerType === 'sabori' || isSabori) return 'slot';
     return 'normal';
 }
 
@@ -1844,21 +1844,16 @@ function getTalkReplaySlotBannerText() {
     const nickname = localStorage.getItem('nickname') || 'あなた';
     let slotInfo = null;
     try { slotInfo = JSON.parse(localStorage.getItem('currentBannerSlotInfo') || 'null'); } catch (e) { slotInfo = null; }
-    if (slotInfo && slotInfo.slot === 'sabori') {
-        try {
-            const saboriPending = JSON.parse(localStorage.getItem('saboriPendingDialogue') || 'null');
-            if (saboriPending && saboriPending.text) return saboriPending.text.replace(/○○/g, nickname);
-        } catch (e) {}
-        return '';
-    }
+    try {
+        const saboriPending = JSON.parse(localStorage.getItem('saboriPendingDialogue') || 'null');
+        if (saboriPending && saboriPending.text) return saboriPending.text.replace(/○○/g, nickname);
+    } catch (e) {}
     let fixedDialogue = null;
-    if (slotInfo && slotInfo.date && slotInfo.slot) {
+    if (slotInfo && slotInfo.date && slotInfo.slot && slotInfo.slot !== 'sabori') {
         try { fixedDialogue = JSON.parse(localStorage.getItem(`fixedSlotDialogue_${slotInfo.date}_${slotInfo.slot}`) || 'null'); } catch (e) { fixedDialogue = null; }
     }
     if (!fixedDialogue) fixedDialogue = getFixedSlotDialogue();
     if (fixedDialogue && fixedDialogue.text) return fixedDialogue.text.replace(/○○/g, nickname);
-    const pendingBanners = getPendingBanners();
-    if (pendingBanners.length > 0 && pendingBanners[0].text) return pendingBanners[0].text.replace(/○○/g, nickname);
     return '';
 }
 
@@ -1888,10 +1883,13 @@ function buildTalkReplayContext(milestone) {
     return { milestone, variant, reportTask, reportText, reactionText, bannerText, recoveryText };
 }
 
-function saveTalkReplayContext(milestone) {
-    localStorage.setItem('talkReplayContext', JSON.stringify(buildTalkReplayContext(milestone)));
+function saveTalkReplayContext(milestone, source) {
+    const context = buildTalkReplayContext(milestone);
+    context.source = source || 'hide';
+    localStorage.setItem('talkReplayContext', JSON.stringify(context));
 }
 
+// チャットBの maybeShowTalkReplayMonologue() 冒頭で pending を読む前にも必ず呼ぶ
 function clearTalkReplayIfResolved() {
     const pending = localStorage.getItem('talkReplayPending');
     if (!pending) return;
@@ -1903,15 +1901,16 @@ function clearTalkReplayIfResolved() {
 }
 
 function handleTalkReplayHiddenOnTalkScreen() {
+    clearTalkReplayIfResolved();
     const milestone = getTalkReplayTargetMilestone();
     if (!milestone) return;
     localStorage.setItem('talkReplayPending', String(milestone));
     const invited = getIsInvited(milestone);
     let context = null;
     try { context = JSON.parse(localStorage.getItem('talkReplayContext') || 'null'); } catch (e) { context = null; }
-    const contextMatches = context && String(context.milestone) === String(milestone);
+    const contextMatches = context && String(context.milestone) === String(milestone) && context.source === 'event';
     if (!invited || !contextMatches) {
-        saveTalkReplayContext(milestone);
+        saveTalkReplayContext(milestone, 'hide');
     }
 }
 
@@ -1980,7 +1979,7 @@ function checkAndSetupEvent() {
 
         // 招待済フラグをON
         setIsInvited(eventTriggeredMilestone, true);
-        saveTalkReplayContext(eventTriggeredMilestone);
+        saveTalkReplayContext(eventTriggeredMilestone, 'event');
 
         // 現在のinitialDelayを取得するため、チャット欄の最後のメッセージ数から推定
         // リアクションメッセージの後に連投するため1000ms間隔で3通表示
