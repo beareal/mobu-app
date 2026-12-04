@@ -181,6 +181,7 @@ document.addEventListener('DOMContentLoaded', function() {
     navigator.serviceWorker.addEventListener('message', event => {
         if (event.data && event.data.type === 'notification-clicked') {
             console.log('アプリが開いた状態で通知クリックを検知');
+            if (maybeShowTalkReplayMonologue()) return;
             handleOSNotificationClick(event.data.notificationType, event.data.message);
         }
     });
@@ -201,6 +202,10 @@ document.addEventListener('DOMContentLoaded', function() {
         updateHomeTasks();
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('from') === 'notification') {
+        if (maybeShowTalkReplayMonologue()) {
+            history.replaceState(null, null, window.location.pathname);
+            return;
+        }
         const notifUnwatchedMark = JSON.parse(localStorage.getItem('cinematicUnwatched') || 'null');
 if (notifUnwatchedMark) {
     notifUnwatchedMark.resumed = true;
@@ -235,6 +240,7 @@ if (notifUnwatchedMark) {
         welcomeScreen.addEventListener('click', function() {
             // ユーザー操作のタイミングで通知許可とトークン取得を開始
             requestNotificationPermission();
+            if (maybeShowTalkReplayMonologue()) return;
 const cinematicUnwatchedMark = JSON.parse(localStorage.getItem('cinematicUnwatched') || 'null');
 if (cinematicUnwatchedMark) {
     cinematicUnwatchedMark.resumed = true;
@@ -569,6 +575,15 @@ localStorage.removeItem('talkAbandonRescueBackLeft'); localStorage.removeItem('t
         });
     }
 
+    const talkReplayScreen = document.getElementById('screen-talk-replay');
+    if (talkReplayScreen) {
+        talkReplayScreen.addEventListener('click', function() {
+            playFadeTransition(() => {
+                showScreen('screen-line');
+            });
+        });
+    }
+
     // B-3: プロフィール画面
     const profileBackButton = document.getElementById('profile-back-button');
     if (profileBackButton) {
@@ -847,6 +862,7 @@ document.addEventListener('visibilitychange', function() {
             handleTalkReplayHiddenOnTalkScreen();
         }
     } else if (document.visibilityState === 'visible') {
+        if (maybeShowTalkReplayMonologue()) return;
         const hasTalkEventResume = localStorage.getItem('closedOnTalkBeforeEvent') === 'true' && !localStorage.getItem('talkAbandonRescueBackLeft') && Date.now() - parseInt(localStorage.getItem('lastCompletionTimestamp') || '0', 10) <= 24 * 60 * 60 * 1000;
         if (document.querySelector('.screen.active') && document.querySelector('.screen.active').id === 'screen-home' && isEpilogueReadyPending()) {
             showEpilogueReadyPopup();

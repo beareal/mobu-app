@@ -1900,6 +1900,20 @@ function clearTalkReplayIfResolved() {
     localStorage.removeItem('talkReplayContext');
 }
 
+function maybeShowTalkReplayMonologue() {
+    clearTalkReplayIfResolved();
+    const activeScreen = document.querySelector('.screen.active');
+    if (activeScreen && activeScreen.id === 'screen-talk-replay') return true;
+    const pending = localStorage.getItem('talkReplayPending');
+    if (!pending) return false;
+    const milestone = parseInt(pending, 10);
+    if (![10, 20, 30, 40].includes(milestone)) return false;
+    playFadeTransition(() => {
+        showScreen('screen-talk-replay');
+    });
+    return true;
+}
+
 function handleTalkReplayHiddenOnTalkScreen() {
     clearTalkReplayIfResolved();
     const milestone = getTalkReplayTargetMilestone();
