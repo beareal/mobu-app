@@ -1971,12 +1971,159 @@ function startTalkReplay() {
         return;
     }
 
-    // variant別の会話前半。チャットCは 'normal' の会話列のみ実装。
-    // onee / followup / slot はチャットDで追加。それまでは全variantで normal と同じ会話列を使う。
+    const nickname = localStorage.getItem('nickname') || 'あなた';
+    const messages = milestoneMessages[milestone];
+
+    setIsInvited(milestone, true);
+
+    const beginCommonTail = function(baseDelay) {
+        appendLineMessage('mobu', messages[0].replace(/○○/g, nickname), baseDelay);
+        appendLineMessage('mobu', messages[1].replace(/○○/g, nickname), baseDelay + 1500);
+        appendLineMessage('mobu', messages[2].replace(/○○/g, nickname), baseDelay + 3000);
+
+        setTimeout(() => {
+            const inputBar = document.getElementById('line-input-bar');
+            const moodSelector = document.getElementById('mood-stamp-selector');
+            const genericSelector = document.getElementById('generic-stamp-selector');
+            const replyArea = document.getElementById('notification-reply-area');
+            const replyStamp = document.getElementById('reply-stamp-image');
+
+            inputBar.style.display = 'none';
+            moodSelector.style.display = 'none';
+            genericSelector.style.display = 'none';
+            replyArea.style.display = 'flex';
+            replyStamp.src = 'assets/images/stamp_now.webp';
+
+            const newReplyStamp = replyStamp.cloneNode(true);
+            replyStamp.parentNode.replaceChild(newReplyStamp, replyStamp);
+
+            newReplyStamp.addEventListener('click', function() {
+                appendUserStampMessage('assets/images/stamp_now.webp');
+                localStorage.setItem('talkReadConfirmedTime', Date.now().toString());
+                localStorage.removeItem('talkResumeData');
+                localStorage.removeItem('talkStampPending');
+                localStorage.removeItem('talkResumeMark');
+                setIsInvited(milestone, true);
+                if (!localStorage.getItem('savedEventMilestone')) {
+                    localStorage.setItem('savedEventMilestone', String(milestone));
+                }
+                localStorage.removeItem('talkReplayPending');
+                localStorage.removeItem('talkReplayContext');
+                localStorage.removeItem('talkReplayActive');
+                if (context.variant === 'onee') {
+                    localStorage.removeItem('oneeResumeMilestone');
+                    localStorage.removeItem('oneeResumeBanner');
+                    localStorage.removeItem('oneeResumeRecovery');
+                    localStorage.removeItem('oneeResumeLevel');
+                    localStorage.removeItem('pendingOneeMessage');
+                    localStorage.removeItem('talkResumeOnee');
+                } else if (context.variant === 'followup') {
+                    if (!localStorage.getItem('recoveryFollowUpShownAt')) {
+                        localStorage.setItem('recoveryFollowUpShownAt', Date.now().toString());
+                    }
+                    setIsWaitingForRecoveryPhase2(false);
+                    localStorage.removeItem('recoveryFollowUpFixedDialogue');
+                    localStorage.removeItem('recoveryFollowUpTalkShown');
+                }
+                localStorage.removeItem('replayBannerText');
+                localStorage.removeItem('replayRecoveryText');
+                localStorage.removeItem('replayReactionText');
+                localStorage.removeItem('replayGlowMark');
+                setTimeout(() => {
+                    if (milestone === 40) {
+                        playFadeTransition(() => {
+                            startEndingSequence();
+                        });
+                    } else if (isCafeImagesReady(milestone)) {
+                        playFadeTransition(() => {
+                            showScreen('screen-cafe');
+                            handleCafeEventWithJIT(milestone);
+                        });
+                    } else {
+                        playFadeTransition(() => {
+                            showScreen('screen-walking');
+                            startWalkingToDoor(milestone);
+                        });
+                    }
+                }, 500);
+            }, { once: true });
+        }, baseDelay + 4500);
+    };
+
     switch (context.variant) {
-        case 'onee':
-        case 'followup':
-        case 'slot':
+        case 'onee': {
+            let headDelay = 500;
+            if (context.bannerText) {
+                if (context.bannerText.indexOf('@@') !== -1) {
+                    appendSplitDialogueMessage('mobu', context.bannerText, headDelay);
+                    headDelay += (context.bannerText.split('@@').length - 1) * 1000 + 1500;
+                } else {
+                    appendLineMessage('mobu', context.bannerText, headDelay);
+                    headDelay += 1500;
+                }
+            }
+            appendLineMessage('user', `心配させてごめんね💦でも、今日はタスクこなしたから✌️${context.reportText}`, headDelay);
+            headDelay += 1500;
+            if (context.recoveryText) {
+                headDelay += appendRecoveryDialogueMessage('mobu', context.recoveryText, headDelay);
+            }
+            if (context.reactionText) {
+                appendLineMessage('mobu', context.reactionText, headDelay);
+                headDelay += 1500;
+            }
+            beginCommonTail(headDelay);
+            break;
+        }
+        case 'followup': {
+            if (context.bannerText) {
+                appendLineMessage('mobu', context.bannerText, 500);
+            }
+            const followUpDays = parseInt(localStorage.getItem('followUpAbandonDays') || '0', 10);
+            let followUpPrefix = 'あ、そういえば、';
+            if (followUpDays >= 10) {
+                followUpPrefix = 'あ、ちなみにね、';
+            } else if (followUpDays >= 4) {
+                followUpPrefix = 'それはそうと、';
+            }
+            setTimeout(() => {
+                showGenericStampReplySelector(function(stampSrc) {
+                    appendUserStampMessage(stampSrc);
+                    appendLineMessage('user', `${followUpPrefix}${context.reportText}`, 1000);
+                    let tailDelay = 2500;
+                    if (context.reactionText) {
+                        appendLineMessage('mobu', context.reactionText, tailDelay);
+                        tailDelay += 1500;
+                    }
+                    beginCommonTail(tailDelay);
+                });
+            }, 1500);
+            break;
+        }
+        case 'slot': {
+            if (context.bannerText) {
+                if (context.bannerText.indexOf('@@') !== -1) {
+                    appendSplitDialogueMessage('mobu', context.bannerText, 500);
+                } else {
+                    appendLineMessage('mobu', context.bannerText, 500);
+                }
+            }
+            setTimeout(() => {
+                showGenericStampReplySelector(function(stampSrc) {
+                    appendUserStampMessage(stampSrc);
+                    appendLineMessage('user', pendingBannerFollowUpUserLines[Math.floor(Math.random() * pendingBannerFollowUpUserLines.length)], 500);
+                    if (context.reportText) {
+                        appendLineMessage('user', context.reportText, 1500);
+                    }
+                    let tailDelay = 2500;
+                    if (context.reactionText) {
+                        appendLineMessage('mobu', context.reactionText, tailDelay);
+                        tailDelay += 1500;
+                    }
+                    beginCommonTail(tailDelay);
+                });
+            }, 1500);
+            break;
+        }
         default:
             if (context.reportText) {
                 appendLineMessage('user', context.reportText, 500);
@@ -1984,66 +2131,8 @@ function startTalkReplay() {
             if (context.reactionText) {
                 appendLineMessage('mobu', context.reactionText, 1500);
             }
+            beginCommonTail(3000);
     }
-
-    const nickname = localStorage.getItem('nickname') || 'あなた';
-    const messages = milestoneMessages[milestone];
-
-    setIsInvited(milestone, true);
-
-    const baseDelay = 3000;
-    appendLineMessage('mobu', messages[0].replace(/○○/g, nickname), baseDelay);
-    appendLineMessage('mobu', messages[1].replace(/○○/g, nickname), baseDelay + 1500);
-    appendLineMessage('mobu', messages[2].replace(/○○/g, nickname), baseDelay + 3000);
-
-    setTimeout(() => {
-        const inputBar = document.getElementById('line-input-bar');
-        const moodSelector = document.getElementById('mood-stamp-selector');
-        const genericSelector = document.getElementById('generic-stamp-selector');
-        const replyArea = document.getElementById('notification-reply-area');
-        const replyStamp = document.getElementById('reply-stamp-image');
-
-        inputBar.style.display = 'none';
-        moodSelector.style.display = 'none';
-        genericSelector.style.display = 'none';
-        replyArea.style.display = 'flex';
-        replyStamp.src = 'assets/images/stamp_now.webp';
-
-        const newReplyStamp = replyStamp.cloneNode(true);
-        replyStamp.parentNode.replaceChild(newReplyStamp, replyStamp);
-
-        newReplyStamp.addEventListener('click', function() {
-            appendUserStampMessage('assets/images/stamp_now.webp');
-            localStorage.setItem('talkReadConfirmedTime', Date.now().toString());
-            localStorage.removeItem('talkResumeData');
-            localStorage.removeItem('talkStampPending');
-            localStorage.removeItem('talkResumeMark');
-            setIsInvited(milestone, true);
-            if (!localStorage.getItem('savedEventMilestone')) {
-                localStorage.setItem('savedEventMilestone', String(milestone));
-            }
-            localStorage.removeItem('talkReplayPending');
-            localStorage.removeItem('talkReplayContext');
-            localStorage.removeItem('talkReplayActive');
-            setTimeout(() => {
-                if (milestone === 40) {
-                    playFadeTransition(() => {
-                        startEndingSequence();
-                    });
-                } else if (isCafeImagesReady(milestone)) {
-                    playFadeTransition(() => {
-                        showScreen('screen-cafe');
-                        handleCafeEventWithJIT(milestone);
-                    });
-                } else {
-                    playFadeTransition(() => {
-                        showScreen('screen-walking');
-                        startWalkingToDoor(milestone);
-                    });
-                }
-            }, 500);
-        }, { once: true });
-    }, baseDelay + 4500);
 }
 
 function checkAndSetupEvent() {
