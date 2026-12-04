@@ -247,3 +247,62 @@ logic-router.js に新規関数 `startTalkReplay()` を実装：
 - `replayFollowUpDialogue` の退避保存（チャットD。チャットAで先行実装済みの部分はそのまま）
 - 旧rescue機構・カフェ復元・戻るボタンモノローグとの干渉整理（チャットE）
 - `talkReplayActive` の他の解除経路の追加（スタンプタップ時の解除のみ。戻るボタンは 9-2 の isBackButtonBlocked=true で封じるため不要）
+
+## 10. チャットDスコープ：'onee' / 'followup' / 'slot' バリアント
+
+`startTalkReplay()`（§9-3）の variant 分岐に3ケースを追加する。共通末尾（§9-5）は全variantで同一。会話の「前半」のみvariant別、スタンプ待ち・イベント遷移・解除処理は共通。
+
+### 10-1. 'onee'（オネェ関連トークで節目をまたいだ場合）
+
+ライブの対応箇所：logic-router.js:851-888（tappedNotification type 'onee' + oneeResumeMilestone 経由）。
+
+会話列（context の完成形テキストをそのまま使う）：
+
+1. `appendLineMessage('mobu', context.bannerText, delay)` — オネェのバナー/通知文（`@@` を含む場合は `appendSplitDialogueMessage` に切替）
+2. `appendLineMessage('user', `心配させてごめんね💦でも、今日はタスクこなしたから✌️${context.reportText}`, delay)` — ライブ861行目と同一定型文
+3. `context.recoveryText` があれば `appendRecoveryDialogueMessage('mobu', context.recoveryText, delay)`（`@@` 分割対応の既存関数を使う。864行目と同じ）
+4. `context.reactionText` があれば `appendLineMessage('mobu', context.reactionText, delay)`
+5. → 共通末尾へ
+
+**スタンプタップ時の追加解除（onee専用）**：§9-5の共通解除に加えて、以下をremoveItem：`oneeResumeMilestone` / `oneeResumeBanner` / `oneeResumeRecovery` / `oneeResumeLevel` / `pendingOneeMessage` / `talkResumeOnee`。これらはライブではトーク消費時に消えるが、アプリを閉じたタイミングによっては残留し、次回報告時にオネェ復帰フローを誤発火させるため。
+
+### 10-2. 'followup'（recoveryFollowUp 関連トークで節目をまたいだ場合）
+
+ライブの対応箇所：logic-router.js:1201-1292。
+
+会話列：
+
+1. `appendLineMessage('mobu', context.bannerText, delay)` — followUp のモブ文（`replayFollowUpDialogue` から退避済みの完成形）
+2. `showGenericStampReplySelector(callback)` で**ユーザーにスタンプを選ばせる**（ライブ1258行目と同じ。自動再生しない）
+3. callback内：`appendUserStampMessage(stampSrc)` → `appendLineMessage('user', followUpReportLine, delay)`
+   - `followUpReportLine` はライブ1233-1237行目の `followUpUserReactions` と同じ3テンプレを context から再構築：
+     - lv1: `あ、そういえば、${context.reportText}`
+     - lv2: `それはそうと、${context.reportText}`
+     - lv3: `あ、ちなみにね、${context.reportText}`
+   - レベル判定はライブ1202-1205行目と同一：`followUpAbandonDays >= 10 → 'lv3'`、`>= 4 → 'lv2'`、それ以外 `'lv1'`
+4. `context.reactionText` があれば `appendLineMessage('mobu', context.reactionText, delay)`
+5. → 共通末尾へ
+
+**スタンプタップ時の追加処理（followup専用）**：ライブの `markRecoveryFollowUpDone()`（1247-1254行目）相当を実行：`recoveryFollowUpShownAt` が未セットなら現在時刻をsetItem、`setIsWaitingForRecoveryPhase2(false)`、`recoveryFollowUpFixedDialogue` と `recoveryFollowUpTalkShown` をremoveItem。これを行わないと「フォローアップ未消化」状態が残り、イベント後の次回報告でフォローアップが再発火する。
+
+### 10-3. 'slot'（スロットバナー関連トークで節目をまたいだ場合）
+
+ライブの対応箇所：logic-router.js:1055-1097（pendingBanners経路）と 3202-3291（handleBannerAwareTaskReport）。両経路で共通する会話構造を再現する。
+
+会話列：
+
+1. `appendLineMessage('mobu', context.bannerText, delay)` — バナー文（`@@` を含む場合は `appendSplitDialogueMessage`）
+2. `showGenericStampReplySelector(callback)` でユーザーにスタンプを選ばせる
+3. callback内：`appendUserStampMessage(stampSrc)` → `appendLineMessage('user', pendingBannerFollowUpUserLines[random], delay)`（logic-router.js:265の既存配列からランダム。ライブ1074行目と同じ）→ `appendLineMessage('user', context.reportText, delay)`
+4. `context.reactionText` があれば `appendLineMessage('mobu', context.reactionText, delay)`
+5. → 共通末尾へ
+
+**スタンプタップ時の追加解除（slot専用）**：§9-5の共通解除に加えて `replayBannerText` / `replayRecoveryText` / `replayReactionText` / `replayGlowMark` をremoveItem（ライブ1049-1050, 988-989行目と同じ消費動作）。`currentBannerType` / `currentBannerSlotInfo` / `saboriPendingDialogue` / `pendingBanners` には**触れない**（バナーシステムの管理領域であり、再放送時点では別のバナー状態に変わっている可能性があるため）。
+
+### 10-4. 全variant共通の追加解除（§9-5の6項目に追加）
+
+スタンプタップ時の共通解除リストに以下を追加：`replayBannerText` / `replayRecoveryText` / `replayReactionText` / `replayGlowMark`。これらはライブのスタンプ処理で消費・削除される一時キーであり、再放送完了時に残すと次回トークで誤参照される。
+
+### 10-5. variant判定根拠キーの扱い
+
+再放送中・スタンプタップ時に `oneeResumeMilestone` / `recoveryFollowUpTalkShown` / `currentBannerType` 等を**新たにsetItemしない**。variantは context に確定済みの値を使い、ライブ側の判定ロジック（`determineTalkReplayVariant`）を再実行しない。
