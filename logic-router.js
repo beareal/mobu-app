@@ -1105,8 +1105,13 @@ const mainBannerEl = document.getElementById('fake-notification-banner');
                             if (getMoodTimeSlot() !== 'midnight' && getTotalTasksCompleted() < 40 && Math.random() < 0.3) {
                                 startMoodSharing();
                             } else {
-                                localStorage.removeItem('talkResumeData'); localStorage.removeItem('talkStampPending'); localStorage.removeItem('talkResumeMark');
-                                checkAndSetupEvent();
+                                showGenericStampReplySelector(function(stampSrc) {
+                                    appendUserStampMessage(stampSrc);
+                                    localStorage.removeItem('talkResumeData'); localStorage.removeItem('talkStampPending'); localStorage.removeItem('talkResumeMark');
+                                    localStorage.setItem('talkReadConfirmedTime', Date.now().toString());
+                                    checkAndSetupEvent();
+                                    if (localStorage.getItem('recoveryFollowUpTalkShown') === 'true') { localStorage.removeItem('recoveryFollowUpFixedDialogue'); localStorage.removeItem('recoveryFollowUpTalkShown'); setIsWaitingForRecoveryPhase2(false); }
+                                });
                             }
                         }, initialDelay + 1000);
                     });
