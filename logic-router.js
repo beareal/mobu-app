@@ -710,7 +710,7 @@ const bannerAllowedScreens = ['screen-home', 'screen-profile', 'screen-settings'
                 checkAndShowHomeBanners();
                 return;
             }
-            const today = new Date().toISOString().split('T')[0];
+            const today = getGameDate();
             const log = getAchievementLog();
             const todayCount = log[today] || 0;
             
