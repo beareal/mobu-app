@@ -762,6 +762,14 @@ checkAndShowSaboriBanner();
 document.querySelector('#screen-line .line-header img').closest('.line-back-wrap').classList.remove('is-sparkling');
             // --- 通知からの遷移か、タスク報告からの遷移かを判定 ---
             window.isBackButtonBlocked = false;
+            if (localStorage.getItem('talkReplayActive') === 'true') {
+                inputBar.style.display = 'none';
+                moodSelector.style.display = 'none';
+                document.getElementById('generic-stamp-selector').style.display = 'none';
+                replyArea.style.display = 'none';
+                window.isBackButtonBlocked = true;
+                return;
+            }
            const tappedNotificationData = localStorage.getItem('tappedNotification');
 if (tappedNotificationData && JSON.parse(tappedNotificationData).type === 'return_banner') {
     const notification = JSON.parse(tappedNotificationData);
@@ -1928,6 +1936,116 @@ function handleTalkReplayHiddenOnTalkScreen() {
     }
 }
 
+const milestoneMessages = {
+    10: [
+        `そうだ○○、今回のタスクで実は累計10個を超えたんですよ！俺、○○から報告もらうたびに自分で決めたタスクやってて、数えてたんです😊一つの節目達成、おめでとうございます！`,
+        `○○が並走してくれたから、俺も無事習慣が定着しました。\nだから、俺から送らせてもらってた一方的なメッセージは、今日で卒業しますね！\n今までありがとうございました🙇\n\n実は○○の為に、ちょっとしたものを用意してるので、またお店に遊びに来てください！`,
+        `それと俺、習慣を変えたら、自分の外見も変えたくなって、ちょっとだけ変えてみたんです。\nわざわざ伝える事でもないですけど🫠\nとにかくまたお会いできるのを楽しみにしてますね！`
+    ],
+    20: [
+        `ところで○○、そろそろタスクを20個を超える頃じゃないですか？\nここまで来ると、俺たち『一緒に頑張ってる仲間』って感じで嬉しい😊`,
+        `そういえば、ここまで一緒に頑張ってくれた感謝の気持ちとして、○○に渡したいものがあるんです。\n○○がいつも頼む紅茶の傾向から見て、絶対好きだと思った珍しい茶葉なんですよ。\nぜひ試してみてほしいな！`,
+        `それと...俺も習慣を変えて、少し余裕が出てきたから、見た目を少しだけ変えてみたんです。\n○○に見てもらいたい。待ってます！`
+    ],
+    30: [
+        `それはそうと、○○、今回のタスクで30個くらい超えてない！？\nすごい✨\nここまで来ると自分自身の変化、分かる頃じゃないですか？`,
+        `最近は○○を応援したいって気持ちがますます強くなってて笑\n今回は、○○が次の目標を書く時に使ってほしいと思って、\n俺が選んだものがあるんです。`,
+        `○○の都合がいい時、お店に来てもらえますか？楽しみにしてますね😊`
+    ],
+    40: [
+        `待って！○○、とうとう40個以上もタスクこなしてない？\nおめでとう！本当にすごいよ。俺も嬉しい！`,
+        `俺は○○と一緒に頑張ってきて、生き方そのものが変わった気がする。\n\n今すごく○○に会いたい。\n\n俺のお気に入りの場所に○○と一緒に行きたいんだ。`,
+        `今、時間が取れるなら、まずはカフェで待ち合わせない？\n\nそこから案内するよ。\n直接伝えたいこともあるし。`
+    ]
+};
+
+function startTalkReplay() {
+    let context = null;
+    try { context = JSON.parse(localStorage.getItem('talkReplayContext') || 'null'); } catch (e) { context = null; }
+    const milestone = context ? parseInt(context.milestone, 10) : 0;
+    if (!context || ![10, 20, 30, 40].includes(milestone)) {
+        localStorage.removeItem('talkReplayPending');
+        localStorage.removeItem('talkReplayContext');
+        localStorage.removeItem('talkReplayActive');
+        showScreen('screen-home');
+        return;
+    }
+
+    // variant別の会話前半。チャットCは 'normal' の会話列のみ実装。
+    // onee / followup / slot はチャットDで追加。それまでは全variantで normal と同じ会話列を使う。
+    switch (context.variant) {
+        case 'onee':
+        case 'followup':
+        case 'slot':
+        default:
+            if (context.reportText) {
+                appendLineMessage('user', context.reportText, 500);
+            }
+            if (context.reactionText) {
+                appendLineMessage('mobu', context.reactionText, 1500);
+            }
+    }
+
+    const nickname = localStorage.getItem('nickname') || 'あなた';
+    const messages = milestoneMessages[milestone];
+
+    setIsInvited(milestone, true);
+
+    const baseDelay = 3000;
+    appendLineMessage('mobu', messages[0].replace(/○○/g, nickname), baseDelay);
+    appendLineMessage('mobu', messages[1].replace(/○○/g, nickname), baseDelay + 1500);
+    appendLineMessage('mobu', messages[2].replace(/○○/g, nickname), baseDelay + 3000);
+
+    setTimeout(() => {
+        const inputBar = document.getElementById('line-input-bar');
+        const moodSelector = document.getElementById('mood-stamp-selector');
+        const genericSelector = document.getElementById('generic-stamp-selector');
+        const replyArea = document.getElementById('notification-reply-area');
+        const replyStamp = document.getElementById('reply-stamp-image');
+
+        inputBar.style.display = 'none';
+        moodSelector.style.display = 'none';
+        genericSelector.style.display = 'none';
+        replyArea.style.display = 'flex';
+        replyStamp.src = 'assets/images/stamp_now.webp';
+
+        const newReplyStamp = replyStamp.cloneNode(true);
+        replyStamp.parentNode.replaceChild(newReplyStamp, replyStamp);
+
+        newReplyStamp.addEventListener('click', function() {
+            appendUserStampMessage('assets/images/stamp_now.webp');
+            localStorage.setItem('talkReadConfirmedTime', Date.now().toString());
+            localStorage.removeItem('talkResumeData');
+            localStorage.removeItem('talkStampPending');
+            localStorage.removeItem('talkResumeMark');
+            setIsInvited(milestone, true);
+            if (!localStorage.getItem('savedEventMilestone')) {
+                localStorage.setItem('savedEventMilestone', String(milestone));
+            }
+            localStorage.removeItem('talkReplayPending');
+            localStorage.removeItem('talkReplayContext');
+            localStorage.removeItem('talkReplayActive');
+            setTimeout(() => {
+                if (milestone === 40) {
+                    playFadeTransition(() => {
+                        startEndingSequence();
+                    });
+                } else if (isCafeImagesReady(milestone)) {
+                    playFadeTransition(() => {
+                        showScreen('screen-cafe');
+                        handleCafeEventWithJIT(milestone);
+                    });
+                } else {
+                    playFadeTransition(() => {
+                        showScreen('screen-walking');
+                        startWalkingToDoor(milestone);
+                    });
+                }
+            }, 500);
+        }, { once: true });
+    }, baseDelay + 4500);
+}
+
 function checkAndSetupEvent() {
     const previousTotal = getPreviousTotalTasks();
     const currentTotal = getTotalTasksCompleted();
@@ -1966,29 +2084,6 @@ function checkAndSetupEvent() {
     if (eventTriggeredMilestone > 0) {
         const nickname = localStorage.getItem('nickname') || 'あなた';
 
-        const milestoneMessages = {
-            10: [
-                `そうだ${nickname}、今回のタスクで実は累計10個を超えたんですよ！俺、${nickname}から報告もらうたびに自分で決めたタスクやってて、数えてたんです😊一つの節目達成、おめでとうございます！`,
-                `${nickname}が並走してくれたから、俺も無事習慣が定着しました。\nだから、俺から送らせてもらってた一方的なメッセージは、今日で卒業しますね！\n今までありがとうございました🙇\n\n実は${nickname}の為に、ちょっとしたものを用意してるので、またお店に遊びに来てください！`,
-                `それと俺、習慣を変えたら、自分の外見も変えたくなって、ちょっとだけ変えてみたんです。\nわざわざ伝える事でもないですけど🫠\nとにかくまたお会いできるのを楽しみにしてますね！`
-            ],
-            20: [
-                `ところで${nickname}、そろそろタスクを20個を超える頃じゃないですか？\nここまで来ると、俺たち『一緒に頑張ってる仲間』って感じで嬉しい😊`,
-                `そういえば、ここまで一緒に頑張ってくれた感謝の気持ちとして、${nickname}に渡したいものがあるんです。\n${nickname}がいつも頼む紅茶の傾向から見て、絶対好きだと思った珍しい茶葉なんですよ。\nぜひ試してみてほしいな！`,
-                `それと...俺も習慣を変えて、少し余裕が出てきたから、見た目を少しだけ変えてみたんです。\n${nickname}に見てもらいたい。待ってます！`
-            ],
-            30: [
-                `それはそうと、${nickname}、今回のタスクで30個くらい超えてない！？\nすごい✨\nここまで来ると自分自身の変化、分かる頃じゃないですか？`,
-                `最近は${nickname}を応援したいって気持ちがますます強くなってて笑\n今回は、${nickname}が次の目標を書く時に使ってほしいと思って、\n俺が選んだものがあるんです。`,
-                `${nickname}の都合がいい時、お店に来てもらえますか？楽しみにしてますね😊`
-            ],
-            40: [
-                `待って！${nickname}、とうとう40個以上もタスクこなしてない？\nおめでとう！本当にすごいよ。俺も嬉しい！`,
-                `俺は${nickname}と一緒に頑張ってきて、生き方そのものが変わった気がする。\n\n今すごく${nickname}に会いたい。\n\n俺のお気に入りの場所に${nickname}と一緒に行きたいんだ。`,
-                `今、時間が取れるなら、まずはカフェで待ち合わせない？\n\nそこから案内するよ。\n直接伝えたいこともあるし。`
-            ]
-        };
-
         const messages = milestoneMessages[eventTriggeredMilestone];
 
         // 招待済フラグをON
@@ -1998,9 +2093,9 @@ function checkAndSetupEvent() {
         // 現在のinitialDelayを取得するため、チャット欄の最後のメッセージ数から推定
         // リアクションメッセージの後に連投するため1000ms間隔で3通表示
         const baseDelay = 1000;
-        appendLineMessage('mobu', messages[0], baseDelay);
-        appendLineMessage('mobu', messages[1], baseDelay + 1500);
-        appendLineMessage('mobu', messages[2], baseDelay + 3000);
+        appendLineMessage('mobu', messages[0].replace(/○○/g, nickname), baseDelay);
+        appendLineMessage('mobu', messages[1].replace(/○○/g, nickname), baseDelay + 1500);
+        appendLineMessage('mobu', messages[2].replace(/○○/g, nickname), baseDelay + 3000);
 
         // 「今すぐ行く」スタンプUIを最後のメッセージから1500ms後に表示
         setTimeout(() => {

@@ -579,7 +579,9 @@ localStorage.removeItem('talkAbandonRescueBackLeft'); localStorage.removeItem('t
     if (talkReplayScreen) {
         talkReplayScreen.addEventListener('click', function() {
             playFadeTransition(() => {
+                localStorage.setItem('talkReplayActive', 'true');
                 showScreen('screen-line');
+                startTalkReplay();
             });
         });
     }
