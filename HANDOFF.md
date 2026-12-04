@@ -167,3 +167,83 @@ if (talkReplayScreen) {
 - **40の場合**：`isWatched_40` は使われず `isEndingViewed` で判定。stamp後は `startEndingSequence()`
 - **OS通知からの起動を含む全経路でモノローグが出ること**をテストで確認すること（§4の5経路）
 - 既存の `talkAbandonRescueBackLeft`（戻るボタン→モノローグ経由）で `talkAbandonRescueMonologueExit` が記録される経路（main.js:826）との整合も確認すること
+
+---
+
+# チャット別実装詳細
+
+## 9. チャットCスコープ：'normal'バリアント再放送
+
+### 9-1. talkReplayContext のフィールド（チャットA実装済み・変更禁止）
+
+`talkReplayContext` は JSON で以下のフィールドを持つ：`{ milestone, variant, reportTask, reportText, reactionText, bannerText, recoveryText }`。`reportText`/`reactionText`/`bannerText`/`recoveryText` はニックネーム置換済みの完成形。再放送側はこれを**読むだけ**で、文面の再生成・抽選は行わない。
+
+### 9-2. showScreen('screen-line') の既存フローを遮断するガード（必須）
+
+`showScreen('screen-line')` は呼ばれるたびに会話フロー全体（タスク報告・バナー・フォローアップ等の巨大if-else、logic-router.js:754-1324）を自動起動する。**再放送でこれを通すと会話が二重に流れる**。以下のガードを実装すること：
+
+- モノローグのタップ処理（§5）を以下に変更：
+
+```js
+talkReplayScreen.addEventListener('click', function() {
+    playFadeTransition(() => {
+        localStorage.setItem('talkReplayActive', 'true');
+        showScreen('screen-line');
+        startTalkReplay();
+    });
+});
+```
+
+- `showScreen` 内 `screenId === 'screen-line'` 分岐の先頭（既存の要素取得・`chatArea.innerHTML=''`・`isBackButtonBlocked=false` 設定の直後、tappedNotificationData のif-elseの**前**）に以下を挿入：
+
+```js
+if (localStorage.getItem('talkReplayActive') === 'true') {
+    inputBar.style.display = 'none';
+    moodSelector.style.display = 'none';
+    document.getElementById('generic-stamp-selector').style.display = 'none';
+    replyArea.style.display = 'none';
+    window.isBackButtonBlocked = true;
+    return;
+}
+```
+
+- `return` は安全（showScreen関数は1355行目で終了し、この分岐が最後の一致分岐のため後続処理をスキップしない）
+- `window.isBackButtonBlocked = true` の理由：再放送は必ずイベントへ続くため、再放送中の戻るボタンを封じる（スタンプ待ちの既存挙動 willCafeEventTriggerNow()=true と同等）。これにより「再放送途中に戻る→talkReplayActiveが残ったまま別のトーク画面に入る」事故を防ぐ
+
+### 9-3. startTalkReplay() の構造
+
+logic-router.js に新規関数 `startTalkReplay()` を実装：
+
+1. `talkReplayContext` を読み、JSONパース失敗・milestone不正の場合は `talkReplayActive`/`talkReplayPending`/`talkReplayContext` を全てremoveItemし `showScreen('screen-home')` で終了（安全側フォールバック）
+2. `variant` で分岐して会話を構築（チャットCは 'normal' のみ。他variantはチャットDで追加。未知のvariantは 'normal' と同じ扱いでよいが、報告・反応が空なら節目メッセージのみ流す）
+3. 共通末尾（全variant共通、§6参照）：マイルストーン3連 → stamp_now → イベント遷移
+
+### 9-4. 'normal'バリアントの会話列（ライブの通常報告フロー 1295-1323行目に対応）
+
+ライブでは「報告→リアクション→(30%気分共有or汎用スタンプ)→checkAndSetupEvent」を通るが、再放送では**気分共有・汎用スタンプ返信を省略**し、以下のみ再現（§1の合意済み）：
+
+1. `appendLineMessage('user', context.reportText, 500)` ※reportTextが空ならスキップ
+2. `appendLineMessage('mobu', context.reactionText, 1500)` ※reactionTextが空ならスキップ
+3. → 共通末尾へ
+
+### 9-5. 共通末尾の実装詳細
+
+- **milestoneMessages の共有化（必須リファクタ）**：現在 `checkAndSetupEvent` 内のローカルconst（logic-router.js:1956-1977）。文面の二重管理を防ぐため、**関数外のモジュールスコープconstに移動**し、`checkAndSetupEvent` と `startTalkReplay` の両方から参照する。文面自体は一切変更しない
+- 表示タイミング（ライブの checkAndSetupEvent 1987-2029行目に合わせる）：
+  - `messages[0]` を delay、`messages[1]` を delay+1500、`messages[2]` を delay+3000 で `appendLineMessage('mobu', ...)`
+  - delay+4500 後に stamp_now 表示：`inputBar`/`moodSelector`/`generic-stamp-selector` を `display:none`、`replyArea`（notification-reply-area）を `display:flex`、`replyStamp.src = 'assets/images/stamp_now.webp'`、cloneNodeして `{ once: true }` のclickリスナーを付ける（1985-2027行目と同じ手順）
+- **stamp_now タップ時の処理**（ライブ 2005-2027行目に対応＋再放送固有の解除）：
+  1. `appendUserStampMessage('assets/images/stamp_now.webp')`
+  2. `localStorage.setItem('talkReadConfirmedTime', Date.now().toString())`
+  3. `localStorage.removeItem('talkResumeData')` / `talkStampPending` / `talkResumeMark`
+  4. `setIsInvited(m, true)`（※節目またぎ済みだが招待未了のケースでは未セットのため必須。既にセット済みなら上書き無害）
+  5. `savedEventMilestone` が未セットなら `setItem(String(m))`（checkAndSetupEvent 1946行目と同じ記録。既にあれば触らない）
+  6. **`talkReplayPending` / `talkReplayContext` / `talkReplayActive` をremoveItem**（§3の解除条件「イベント遷移直前」）
+  7. `setTimeout(500)` 後、ライブと同一の分岐：`m === 40` → `playFadeTransition(() => startEndingSequence())`、`isCafeImagesReady(m)` → `playFadeTransition(() => { showScreen('screen-cafe'); handleCafeEventWithJIT(m); })`、それ以外 → `playFadeTransition(() => { showScreen('screen-walking'); startWalkingToDoor(m); })`
+
+### 9-6. チャットCでやらないこと
+
+- onee / followup / slot バリアントの会話構築（チャットD）
+- `replayFollowUpDialogue` の退避保存（チャットD。チャットAで先行実装済みの部分はそのまま）
+- 旧rescue機構・カフェ復元・戻るボタンモノローグとの干渉整理（チャットE）
+- `talkReplayActive` の他の解除経路の追加（スタンプタップ時の解除のみ。戻るボタンは 9-2 の isBackButtonBlocked=true で封じるため不要）
