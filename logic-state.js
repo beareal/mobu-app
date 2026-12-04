@@ -453,6 +453,16 @@ function isEndingFullyCleared() {
     const milestones = [10, 20, 30, 40];
     return milestones.every(m => hasProfileRewardBeenSeen(m));
 }
+function setEpilogueInProgress(value) {
+    if (value) {
+        localStorage.setItem('epilogueInProgress', 'true');
+    } else {
+        localStorage.removeItem('epilogueInProgress');
+    }
+}
+function getEpilogueInProgress() {
+    return localStorage.getItem('epilogueInProgress') === 'true';
+}
 function getMobuIconSrc() {
     const state = getMobuState();
     const version = getMobuVersion();

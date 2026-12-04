@@ -180,6 +180,7 @@ document.addEventListener('DOMContentLoaded', function() {
     navigator.serviceWorker.addEventListener('message', event => {
         if (event.data && event.data.type === 'notification-clicked') {
             console.log('アプリが開いた状態で通知クリックを検知');
+            if (getEpilogueInProgress()) { startEpiloguePlayback(); return; }
             if (maybeShowTalkReplayMonologue()) return;
             handleOSNotificationClick(event.data.notificationType, event.data.message);
         }
@@ -192,7 +193,9 @@ document.addEventListener('DOMContentLoaded', function() {
         const message = params.get('message');
         if (type && message) {
             console.log('URLハッシュから通知クリックを検知');
-            handleOSNotificationClick(type, decodeURIComponent(message));
+            if (!getEpilogueInProgress()) {
+                handleOSNotificationClick(type, decodeURIComponent(message));
+            }
             // 処理後にハッシュをクリアしてリロードによる再実行を防ぐ
             history.replaceState(null, null, ' ');
         }
@@ -200,7 +203,12 @@ document.addEventListener('DOMContentLoaded', function() {
     }
         updateHomeTasks();
     const urlParams = new URLSearchParams(window.location.search);
+    let epilogueResumed = false;
     if (urlParams.get('from') === 'notification') {
+        if (getEpilogueInProgress()) {
+            startEpiloguePlayback();
+            epilogueResumed = true;
+        } else {
         if (maybeShowTalkReplayMonologue()) {
             history.replaceState(null, null, window.location.pathname);
             return;
@@ -228,8 +236,9 @@ if (notifUnwatchedMark) {
         showEpilogueReadyPopup();
         return;
         }
+        }
     }
-    showSplashScreen();
+    if (!epilogueResumed) showSplashScreen();
 
     // --- 各画面のイベントリスナーを登録 ---
 
@@ -239,6 +248,7 @@ if (notifUnwatchedMark) {
         welcomeScreen.addEventListener('click', function() {
             // ユーザー操作のタイミングで通知許可とトークン取得を開始
             requestNotificationPermission();
+            if (getEpilogueInProgress()) { startEpiloguePlayback(); return; }
             if (maybeShowTalkReplayMonologue()) return;
 const cinematicUnwatchedMark = JSON.parse(localStorage.getItem('cinematicUnwatched') || 'null');
 if (cinematicUnwatchedMark) {
@@ -865,6 +875,7 @@ document.addEventListener('visibilitychange', function() {
             }
         }
     } else if (document.visibilityState === 'visible') {
+        if (getEpilogueInProgress()) { startEpiloguePlayback(); return; }
         if (maybeShowTalkReplayMonologue()) return;
         const hasTalkEventResume = localStorage.getItem('closedOnTalkBeforeEvent') === 'true' && !localStorage.getItem('talkAbandonRescueBackLeft') && Date.now() - parseInt(localStorage.getItem('lastCompletionTimestamp') || '0', 10) <= 24 * 60 * 60 * 1000;
         if (document.querySelector('.screen.active') && document.querySelector('.screen.active').id === 'screen-home' && isEpilogueReadyPending()) {

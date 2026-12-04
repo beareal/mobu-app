@@ -700,7 +700,11 @@ const bannerAllowedScreens = ['screen-home', 'screen-profile', 'screen-settings'
                     const popup = document.getElementById('epilogue-ready-popup');
                     if (popup) popup.style.display = 'none';
                     playFadeTransition(() => {
-                        startEndingSequence();
+                        if (getEpilogueInProgress()) {
+                            startEpiloguePlayback();
+                        } else {
+                            startEndingSequence();
+                        }
                     });
                 };
                 checkAndShowHomeBanners();
@@ -1913,6 +1917,7 @@ function clearTalkReplayIfResolved() {
 }
 
 function maybeShowTalkReplayMonologue() {
+    if (getEpilogueInProgress()) return false;
     clearTalkReplayIfResolved();
     const activeScreen = document.querySelector('.screen.active');
     if (activeScreen && activeScreen.id === 'screen-talk-replay') return true;
@@ -2326,61 +2331,71 @@ localStorage.removeItem('currentBannerType');
                 }, 10);
 
                 setTimeout(() => {
-                    showScreen('screen-epilogue');
-                    playBGM('bgm_epilogue_ambience.mp3', true);
-                    const beachImage = document.getElementById('epilogue-beach-image');
-                    beachImage.style.opacity = '1';
-                    whiteOverlay.style.opacity = '0';
-
-                    const blocker = document.getElementById('epilogue-input-blocker');
-                    blocker.style.display = 'block';
-
-                    const finText = document.getElementById('epilogue-fin-text');
-                    const creditText = document.getElementById('epilogue-credit-text');
-                    finText.style.transition = 'opacity 2s';
-                    creditText.style.transition = 'opacity 2s';
-                    beachImage.style.transition = 'opacity 2s';
-                    setTimeout(() => {
-                        finText.style.display = 'block';
-                        setTimeout(() => { finText.style.opacity = '1'; }, 10);
-                    }, 2000);
-
-                    setTimeout(() => {
-                        finText.style.opacity = '0';
-                        setTimeout(() => {
-                            finText.style.display = 'none';
-                        }, 2000);
-                    }, 5000);
-
-                    setTimeout(() => {
-                        creditText.style.display = 'block';
-                        setTimeout(() => { creditText.style.opacity = '1'; }, 10);
-                    }, 8000);
-
-                    setTimeout(() => {
-                        creditText.style.opacity = '0';
-                    }, 12000);
-
-setTimeout(() => {
-                        beachImage.onclick = function() {
-                            beachImage.onclick = null;
-                                                       blocker.style.display = 'block';
-                            localStorage.setItem('isEndingViewed', 'true');
-                            if (localStorage.getItem('talkAbandonRescuePending') === '40') { localStorage.removeItem('talkAbandonRescuePending'); }
-                            playBlinkVideo(() => {
-                                showScreen('screen-home');
-                            });
-                        };
-                    }, 17000);
-                    setTimeout(() => {
-                        blocker.style.display = 'none';
-                    }, 17000);
-
+                    startEpiloguePlayback();
                 }, 2000);
 
             };
         }
     };
+}
+
+/**
+ * エピローグ画面（ビーチ→Fin→クレジット）の再生を行う
+ * 40イベントの告白シーン終了後、および途中離脱からの再開時に呼ばれる
+ */
+function startEpiloguePlayback() {
+    setEpilogueInProgress(true);
+    showScreen('screen-epilogue');
+    playBGM('bgm_epilogue_ambience.mp3', true);
+    const beachImage = document.getElementById('epilogue-beach-image');
+    const whiteOverlay = document.getElementById('ending-whiteout-overlay');
+    if (whiteOverlay) whiteOverlay.style.opacity = '0';
+    beachImage.style.opacity = '1';
+
+    const blocker = document.getElementById('epilogue-input-blocker');
+    blocker.style.display = 'block';
+
+    const finText = document.getElementById('epilogue-fin-text');
+    const creditText = document.getElementById('epilogue-credit-text');
+    finText.style.transition = 'opacity 2s';
+    creditText.style.transition = 'opacity 2s';
+    beachImage.style.transition = 'opacity 2s';
+    setTimeout(() => {
+        finText.style.display = 'block';
+        setTimeout(() => { finText.style.opacity = '1'; }, 10);
+    }, 2000);
+
+    setTimeout(() => {
+        finText.style.opacity = '0';
+        setTimeout(() => {
+            finText.style.display = 'none';
+        }, 2000);
+    }, 5000);
+
+    setTimeout(() => {
+        creditText.style.display = 'block';
+        setTimeout(() => { creditText.style.opacity = '1'; }, 10);
+    }, 8000);
+
+    setTimeout(() => {
+        creditText.style.opacity = '0';
+    }, 12000);
+
+    setTimeout(() => {
+        beachImage.onclick = function() {
+            beachImage.onclick = null;
+            blocker.style.display = 'block';
+            localStorage.setItem('isEndingViewed', 'true');
+            setEpilogueInProgress(false);
+            if (localStorage.getItem('talkAbandonRescuePending') === '40') { localStorage.removeItem('talkAbandonRescuePending'); }
+            playBlinkVideo(() => {
+                showScreen('screen-home');
+            });
+        };
+    }, 17000);
+    setTimeout(() => {
+        blocker.style.display = 'none';
+    }, 17000);
 }
 
 /**
@@ -4017,6 +4032,7 @@ function showRestartConfirmPopup() {
     }, { once: true });
 }
 function showEpilogueReadyPopup() {
+    if (getEpilogueInProgress()) return;
     const pendingUnwatchedMilestone = [10, 20, 30, 40].find(m => getIsInvited(m) && !isEventMilestoneResolved(m));
     const endingResumePending = pendingUnwatchedMilestone === 40 || localStorage.getItem('talkAbandonRescuePending') === '40';
 if (!isEpilogueReadyPending() || localStorage.getItem('isEndingViewed') === 'true' || (localStorage.getItem('oneeResumeMilestone') && !endingResumePending)) return;
@@ -4047,6 +4063,7 @@ if (!isEpilogueReadyPending() || localStorage.getItem('isEndingViewed') === 'tru
 }
 
 function checkAndShowHomeBanners() {
+    if (getEpilogueInProgress()) return;
     const suppressOneeResumeBanner = hasPendingUnwatchedEvent() || localStorage.getItem('closedOnTalkBeforeEvent') === 'true' || localStorage.getItem('talkAbandonRescuePending');
     const pendingUnwatchedMilestone = [10, 20, 30, 40].find(m => getIsInvited(m) && !isEventMilestoneResolved(m));
     const endingResumePending = pendingUnwatchedMilestone === 40 || localStorage.getItem('talkAbandonRescuePending') === '40';
