@@ -306,3 +306,58 @@ logic-router.js に新規関数 `startTalkReplay()` を実装：
 ### 10-5. variant判定根拠キーの扱い
 
 再放送中・スタンプタップ時に `oneeResumeMilestone` / `recoveryFollowUpTalkShown` / `currentBannerType` 等を**新たにsetItemしない**。variantは context に確定済みの値を使い、ライブ側の判定ロジック（`determineTalkReplayVariant`）を再実行しない。
+
+## 11. チャットEスコープ：干渉整理と最終確認
+
+### 11-1. 必須のコード変更（4件）
+
+**E-1. トーク画面離脱時の旧rescue記録を新機構で置き換える（main.js:835-848）**
+
+現状、`screen-line` で hidden になった時、旧機構が `closedOnTalkBeforeEvent` と `talkAbandonRescuePending` をセットしてから `handleTalkReplayHiddenOnTalkScreen()` が走る（main.js:839-847）。このままだと旧機構の記録が残り、以下の誤動作が起きる：
+
+- `talkAbandonRescuePending` → `showTalkAbandonRescueBannerIfNeeded()` が旧rescueバナーを出す
+- `closedOnTalkBeforeEvent` → 24時間以内の自動復帰（main.js:219,251,850）が `screen-line` 直行でモノローグを迂回する
+- タスク完了時 main.js:424-431 が `talkAbandonRescueReportMilestone` をセット → 旧rescue報告フロー（logic-router.js:889-940）が起動
+
+**修正**：`handleTalkReplayHiddenOnTalkScreen()` を旧セット処理の**前**に移動し、`talkReplayPending` がセットされた場合は旧キー（`closedOnTalkBeforeEvent` / `talkAbandonRescuePending`）を**セットしない**。実装方法は「先に handleTalkReplayHiddenOnTalkScreen() を呼び、その後 `if (!localStorage.getItem('talkReplayPending'))` で旧セットを囲む」等、実装者が安全な形でよい。`talkResumeMark` の removeItem 等の他の処理はそのまま残す。
+
+**E-2. モノローグ表示時に旧rescueキーを解除（maybeShowTalkReplayMonologue 内）**
+
+`talkReplayPending` が有効と判定されモノローグを出す直前に、以下をremoveItem：`closedOnTalkBeforeEvent` / `talkAbandonRescuePending` / `talkAbandonRescueReportMilestone` / `talkAbandonRescueInTalk` / `talkAbandonRescueBackLeft`。
+
+理由：E-1適用前に記録されたキーや、他経路（logic-router.js:873,3287等の一時セット）で残ったキーを、新機構がイベントを管理している間は無効化する。`talkAbandonRescueBackLeft` を消すと `hasTalkEventResume`（main.js:850）が有効化され得るが、`closedOnTalkBeforeEvent` も同時に消すため実害なし。`talkAbandonRescueBannerClosed_{m}` / `talkAbandonRescueMonologueExit` は残してよい（旧バナー専用の記録で、新機構とは無関係）。
+
+**E-3. checkAbandonment に talkReplayPending ガード追加（logic-state.js:147-148 付近）**
+
+現状サボり判定は `talkAbandonRescuePending` を見ているが、E-1以降はトーク離脱時にそれがセットされなくなる。`talkReplayPending` が有効な間はサボり判定をスキップする条件を追加（`talkAbandonRescuePending` と同じ扱い）。これがないと、トーク離脱中に日付を跨いだ場合にサボり回復フローが誤発火する。
+
+**E-4. showTalkAbandonRescueBannerIfNeeded に保険ガード追加（logic-router.js:3899）**
+
+関数冒頭に `talkReplayPending` が有効なら `return false` を追加。E-1/E-2で到達不能のはずだが、経路の見落としに対する保険として安価なので入れる。
+
+### 11-2. コード確認済み・変更不要の領域
+
+| 領域 | 判定 | 理由 |
+|---|---|---|
+| `checkAndRestoreCafeIfNeeded`（DOMContentLoaded main.js:172 / visible main.js:861） | 変更不要 | カフェ途中離脱の復帰は別仕様。talkReplayPending との同時成立は「カフェ離脱→30分以内に別トークで閉じた」稀ケースのみで、その場合カフェ復帰が優先されても結果的にイベントへ辿り着き、視聴完了で pending は遅延解除される。**既知の許容エッジとして記録** |
+| `resetAllData`（logic-state.js:235） | 変更不要 | `localStorage.clear()` で新キー3種も自動消去される |
+| `hasPendingUnwatchedEvent` / `suppressOneeResumeBanner` / epilogue popup | 変更不要 | pending中はモノローグが全経路をゲートするためホームに到達不能。スタンプ後は invited&&watched で既存条件が正しく効く |
+| `checkAndSetupEvent` のイベントキューガード（1930行目） | 変更不要 | 未視聴イベントがある間は新規検知を保留する既存仕様と整合。再放送はこの関数を通らない |
+| `savedEventMilestone` | 変更不要 | 消されない既存仕様。`closedOnTalkBeforeEvent` が消えれば参照経路（1943行目）が死ぬため無害 |
+| `talkResumeMark` / `talkResumeData` / `talkStampPending` | 変更不要 | talkResumeMark は setItem 箇所が存在しない dead key。残りはスタンプ時解除済み |
+| 旧 `screen-monologue`（戻るボタン強制回収 main.js:520-548） | 変更不要 | 発火には screen-line 上での戻るボタンが必要。再放送中は isBackButtonBlocked=true で封じ済み。再放送完了後は pending 解消済み |
+| `talkAbandonRescueBannerClosed_{m}` | 変更不要 | 旧バナー専用。E-4のガードで新機構中は参照されない |
+| `handleCafeEvent`（dead code） | 変更不要 | 呼び出し元なし |
+
+### 11-3. 最終確認チェックリスト（実装後に全て確認すること）
+
+- [ ] トーク画面で閉じる → 全5経路（コールドスタート・?from=notification・SW通知タップ・バックグラウンド復帰）でモノローグが出る
+- [ ] モノローグ→タップ→各variantの再放送→stamp_now→イベント、の一連が完走する
+- [ ] 再放送完了後のアプリ再起動でモノローグが出ない（pending解消確認）
+- [ ] 再放送途中でアプリを閉じる → 次回もモノローグから最初の再放送
+- [ ] イベント視聴完了後にトーク画面へ24時間自動復帰しない（旧rescueキー解除の確認）
+- [ ] ホーム画面に旧rescueバナー（talk_abandon_rescue型）が出ない
+- [ ] トーク離脱中に日付を跨いでもサボり回復フローが誤発火しない
+- [ ] staff roll（全データリセット）後に talkReplayPending が残らない
+- [ ] イベント途中離脱の既存挙動（30分カフェ復帰・リターンバナー）が変わっていない
+- [ ] 戻るボタン強制回収（screen-monologue）の既存挙動が変わっていない
