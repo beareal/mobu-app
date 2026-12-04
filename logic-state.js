@@ -371,7 +371,7 @@ const returnBannerDialogues = {
 function showReturnBannerIfNeeded() {
     const activeScreen = document.querySelector('.screen.active');
     if (activeScreen && activeScreen.id === 'screen-cafe') return false;
-    const milestones = [10, 20, 30];
+    const milestones = [10, 20, 30, 40];
     for (const m of milestones) {
         if (!shouldShowReturnBanner(m)) continue;
 
@@ -388,17 +388,10 @@ function showReturnBannerIfNeeded() {
     return false;
 }
 function shouldShowReturnBanner(milestone) {
-    if (!getIsInvited(milestone) || getIsWatched(milestone)) return false;
+    if (!getIsInvited(milestone) || isEventMilestoneResolved(milestone)) return false;
     if (localStorage.getItem('talkAbandonRescueBackLeft') === String(milestone)) return false;
     const exitTime = getCafeExitTime(milestone);
     if (!exitTime) return false;
-
-    const THIRTY_MINUTES = 30 * 60 * 1000;
-    const TWO_HOURS = 2 * 60 * 60 * 1000;
-    const elapsed = Date.now() - exitTime;
-
-    // 30分未満はカフェ復元対象なのでバナー不要
-    if (elapsed < THIRTY_MINUTES) return false;
 
     return true;
 }
@@ -453,8 +446,7 @@ function hasPendingUnwatchedEvent() {
 
 function isEpilogueReadyPending() {
     if (getTotalTasksCompleted() < 40) return false;
-    const milestones = [10, 20, 30, 40];
-    return milestones.some(m => !hasProfileRewardBeenSeen(m));
+    return localStorage.getItem('isEndingViewed') !== 'true';
 }
 function isEndingFullyCleared() {
     if (getTotalTasksCompleted() < 40) return false;

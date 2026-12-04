@@ -778,8 +778,12 @@ if (tappedNotificationData && JSON.parse(tappedNotificationData).type === 'retur
     const milestone = notification.milestone;
 
     playFadeTransition(() => {
-        showScreen('screen-cafe');
-        handleCafeEventWithJIT(milestone);
+        if (milestone === 40) {
+            startEndingSequence();
+        } else {
+            showScreen('screen-cafe');
+            handleCafeEventWithJIT(milestone);
+        }
     });
 
 } else if (tappedNotificationData && JSON.parse(tappedNotificationData).type === 'recovery') {
@@ -3987,6 +3991,12 @@ function showRestartConfirmPopup() {
     const popup = document.getElementById('restart-confirm-popup');
     if (!popup) return;
     popup.style.display = 'flex';
+    const bearWarningEl = document.getElementById('restart-popup-bear-warning');
+    if (bearWarningEl) {
+        const totalTasks = getTotalTasksCompleted();
+        const hasUnopenedBear = [10, 20, 30, 40].some(m => totalTasks >= m && !hasProfileRewardBeenSeen(m));
+        bearWarningEl.style.display = hasUnopenedBear ? 'block' : 'none';
+    }
     const confirmBtn = document.getElementById('restart-popup-confirm-button');
     const cancelBtn = document.getElementById('restart-popup-cancel-button');
     const newConfirmBtn = confirmBtn.cloneNode(true);
@@ -4048,8 +4058,9 @@ function checkAndShowHomeBanners() {
         localStorage.setItem('currentBannerType', 'onee');
         localStorage.setItem('pendingOneeMessage', localStorage.getItem('oneeResumeBanner'));
     }
+        const returnBannerPending = [10, 20, 30, 40].some(m => shouldShowReturnBanner(m));
         const lastReadTime = parseInt(localStorage.getItem('lastBannerReadTime') || '0', 10);
-if (Date.now() - lastReadTime < 30 * 60 * 1000 && !localStorage.getItem('talkAbandonRescuePending') && !localStorage.getItem('oneeResumeMilestone')) return;
+if (Date.now() - lastReadTime < 30 * 60 * 1000 && !localStorage.getItem('talkAbandonRescuePending') && !localStorage.getItem('oneeResumeMilestone') && !returnBannerPending) return;
         const existingBanner = document.getElementById('fake-notification-banner');
     if (existingBanner && existingBanner.classList.contains('show')) {
         return;

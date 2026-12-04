@@ -49,7 +49,7 @@ function updateHomeTasks() {
     const tasks = JSON.parse(storedTasks);
     const chips = document.querySelectorAll('.task-chip-home');
     const completed = getCompletedToday();
-if (isEpilogueReadyPending() || isEndingFullyCleared()) {
+if (getTotalTasksCompleted() >= 40) {
         chips.forEach((chip, index) => {
             const label = chip.querySelector('.chip-label');
             const iconWrap = chip.querySelector('.chip-icon-wrap');
@@ -168,8 +168,7 @@ document.addEventListener('DOMContentLoaded', function() {
     preloadImage('assets/text/piron.webp');
     generateUserId();
 
-    [10, 20, 30].forEach(m => resetReturnBannerLogIfNeeded(m));
-    if (checkAndRestoreCafeIfNeeded()) return;
+    [10, 20, 30, 40].forEach(m => resetReturnBannerLogIfNeeded(m));
     triggerCafePreloadIfNeeded();
     checkAbandonment();
 
@@ -387,7 +386,7 @@ if (appPhase === 'main_loop' && localStorage.getItem('talkResumeMark') === 'true
        homeCompleteButton.addEventListener('click', function() {
            // ★修正: 二重実行のガード
            console.log('【診断】完了ボタンのクリック処理が呼ばれました:', Date.now());
-          if (isEpilogueReadyPending() || isEndingFullyCleared()) return;
+          if (getTotalTasksCompleted() >= 40) return;
     if (this.disabled || isCompleting) return;
            isCompleting = true;
            this.disabled = true;
@@ -833,7 +832,7 @@ document.addEventListener('visibilitychange', function() {
     }
 });
 document.addEventListener('visibilitychange', function() {
-    const milestones = [10, 20, 30];
+    const milestones = [10, 20, 30, 40];
     const currentScreen = document.querySelector('.screen.active');
     const currentScreenId = currentScreen ? currentScreen.id : '';
 
@@ -843,7 +842,7 @@ document.addEventListener('visibilitychange', function() {
       if (currentScreenId === 'screen-monologue' && localStorage.getItem('talkAbandonRescueBackLeft')) { localStorage.setItem('talkAbandonRescueMonologueExit', String(Date.now())); }
         if (cafeScreenIds.includes(currentScreenId)) {
             for (const m of milestones) {
-                if (getIsInvited(m) && !getIsWatched(m)) {
+                if (getIsInvited(m) && !isEventMilestoneResolved(m)) {
                     saveCafeExitTime(m);
                     break;
                 }
@@ -876,9 +875,7 @@ document.addEventListener('visibilitychange', function() {
             showScreen('screen-line');
             return;
         }
-        // 復帰時：30分以内かつ未視聴ならカフェ画面へ
-        [10, 20, 30].forEach(m => resetReturnBannerLogIfNeeded(m));
-        if (checkAndRestoreCafeIfNeeded()) return;
+        [10, 20, 30, 40].forEach(m => resetReturnBannerLogIfNeeded(m));
         triggerCafePreloadIfNeeded();
         if (localStorage.getItem('talkResumeMark') === 'true' && localStorage.getItem('closedOnTalkBeforeEvent') !== 'true' && currentScreenId !== 'screen-line') { showScreen('screen-line'); return; }
         if ((hasPendingUnwatchedEvent() || localStorage.getItem('talkAbandonRescuePending') || localStorage.getItem('oneeResumeMilestone')) && currentScreenId !== 'screen-home') {
