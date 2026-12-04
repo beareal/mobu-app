@@ -146,6 +146,8 @@ function checkAbandonment() {
     if (hasPendingUnwatchedEvent()) return;
     const talkAbandonPendingMilestone = parseInt(localStorage.getItem('talkAbandonRescuePending') || '0', 10);
     if (talkAbandonPendingMilestone && localStorage.getItem('talkAbandonRescueBannerClosed_' + talkAbandonPendingMilestone) !== 'true') return;
+    const talkReplayPendingMilestone = parseInt(localStorage.getItem('talkReplayPending') || '0', 10);
+    if ([10, 20, 30, 40].includes(talkReplayPendingMilestone)) return;
     if ([10, 20, 30].some(m => getIsInvited(m) && !getIsWatched(m) && getCafeExitTime(m))) return;
     if (localStorage.getItem('cinematicUnwatched')) return;
     const abandonmentPrevTotal = getPreviousTotalTasks();

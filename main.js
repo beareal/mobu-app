@@ -851,6 +851,8 @@ document.addEventListener('visibilitychange', function() {
         }
                 if (currentScreenId === 'screen-line') {
             localStorage.removeItem('talkResumeMark');
+            handleTalkReplayHiddenOnTalkScreen();
+            if (!localStorage.getItem('talkReplayPending')) {
             const prevTotal = getPreviousTotalTasks();
             const currTotal = getTotalTasksCompleted();
             for (const m of [10, 20, 30, 40]) {
@@ -861,7 +863,7 @@ document.addEventListener('visibilitychange', function() {
                     break;
                 }
             }
-            handleTalkReplayHiddenOnTalkScreen();
+            }
         }
     } else if (document.visibilityState === 'visible') {
         if (maybeShowTalkReplayMonologue()) return;

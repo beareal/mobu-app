@@ -1916,6 +1916,11 @@ function maybeShowTalkReplayMonologue() {
     if (!pending) return false;
     const milestone = parseInt(pending, 10);
     if (![10, 20, 30, 40].includes(milestone)) return false;
+    localStorage.removeItem('closedOnTalkBeforeEvent');
+    localStorage.removeItem('talkAbandonRescuePending');
+    localStorage.removeItem('talkAbandonRescueReportMilestone');
+    localStorage.removeItem('talkAbandonRescueInTalk');
+    localStorage.removeItem('talkAbandonRescueBackLeft');
     playFadeTransition(() => {
         showScreen('screen-talk-replay');
     });
@@ -4094,6 +4099,8 @@ const talkAbandonRescueBannerDialogues = {
     40: (nickname) => `急で申し訳ないんだけど、${nickname}、今って少し時間あるかな？@@ごめん、その前に伝える事があるんだった！\nとうとう40個以上タスクこなしてるの気づいてた？！\n本当にすごいよ！俺もめちゃくちゃ嬉しい👍@@俺は${nickname}と一緒に頑張ってきて、生き方そのものが変わった気がする。\n今すごく${nickname}に会いたい。\n俺のお気に入りの場所に${nickname}と一緒に行きたいんだ。@@だから、もし今時間が取れるなら、まずはカフェで待ち合わせない？\nそこから案内するよ。直接伝えたいこともあるし。`
 };
 function showTalkAbandonRescueBannerIfNeeded() {
+       const talkReplayPendingMilestone = parseInt(localStorage.getItem('talkReplayPending') || '0', 10);
+    if ([10, 20, 30, 40].includes(talkReplayPendingMilestone)) return false;
        const savedMilestone = parseInt(localStorage.getItem('talkAbandonRescuePending') || '0', 10);
     if (!savedMilestone) return false;
         if (localStorage.getItem('talkAbandonRescueBackLeft') === String(savedMilestone)) {
