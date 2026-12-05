@@ -4114,7 +4114,7 @@ function bannerDebugRender() {
             document.body.appendChild(el);
         }
         const log = JSON.parse(localStorage.getItem('bannerDebugLog') || '[]');
-        el.textContent = log.slice(-12).join('\n');
+        el.textContent = log.slice(-12).reverse().join('\n');
     } catch (e) {}
 }
 // ===== 診断ログここまで =====
