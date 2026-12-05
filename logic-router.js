@@ -4122,6 +4122,11 @@ function bannerDebugRender() {
 function checkAndShowHomeBanners() {
     bannerDebugSnapshot('checkAndShowHomeBanners');
     if (getEpilogueInProgress()) return;
+    const staleRescuePending = parseInt(localStorage.getItem('talkAbandonRescuePending') || '0', 10);
+    if ([10, 20, 30, 40].includes(staleRescuePending) && isEventMilestoneResolved(staleRescuePending)) {
+        localStorage.removeItem('talkAbandonRescuePending');
+        bannerDebugLog('CLEARED stale talkAbandonRescuePending=' + staleRescuePending);
+    }
     const suppressOneeResumeBanner = hasPendingUnwatchedEvent() || localStorage.getItem('closedOnTalkBeforeEvent') === 'true' || localStorage.getItem('talkAbandonRescuePending');
     const pendingUnwatchedMilestone = [10, 20, 30, 40].find(m => getIsInvited(m) && !isEventMilestoneResolved(m));
     const endingResumePending = pendingUnwatchedMilestone === 40 || localStorage.getItem('talkAbandonRescuePending') === '40';
