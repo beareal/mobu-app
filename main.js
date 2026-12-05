@@ -750,6 +750,7 @@ const message = rawMessage.replace(/○○/g, nickname);
     if (historyLog[mobuState].length > 7) historyLog[mobuState].shift();
     localStorage.setItem(historyKey, JSON.stringify(historyLog));
 localStorage.setItem('pendingOneeMessage', message);
+    bannerDebugLog('APP_LAUNCH onee banner shown iineLog=' + JSON.stringify(iineLog));
     showFakeNotification('モブ君', message, getMobuIconSrc(), 'onee');
 }
 

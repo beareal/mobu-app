@@ -1069,6 +1069,7 @@ appendUserStampMessage(stampSrc);
     }, redisplayDelay);
     
 } else if (getPendingBanners().length > 0) {
+                bannerDebugLog('TALK pendingBanner branch (lastBannerReadTime set)');
                 window.isBackButtonBlocked = willCafeEventTriggerNow();
                 const firstPendingBanner = getPendingBanners()[0];
 markSlotAsTapped(firstPendingBanner.slot, firstPendingBanner.date);
@@ -2798,6 +2799,7 @@ const banner = document.getElementById('fake-notification-banner');
     const currentBannerSlotInfo = slotInfo || { slot: getCurrentTimeOfDay(), date: getGameDate() };
     localStorage.setItem('currentBannerSlotInfo', JSON.stringify(currentBannerSlotInfo));
     localStorage.setItem('currentBannerType', notificationType);
+    bannerDebugLog('SHOW type=' + notificationType + ' msg=' + String(message).slice(0, 30));
         if (notificationType === 'periodic' && currentBannerSlotInfo.slot !== 'sabori') {
         saveFixedSlotDialogue(message, currentBannerSlotInfo.displayTime || 'now');
     }
@@ -4067,7 +4069,58 @@ if (!isEpilogueReadyPending() || localStorage.getItem('isEndingViewed') === 'tru
     }, { once: true });
 }
 
+// ===== 一時的なバナー診断ログ（原因調査用・後で削除） =====
+function bannerDebugLog(msg) {
+    try {
+        const line = new Date().toTimeString().slice(0, 8) + ' ' + msg;
+        let log = JSON.parse(localStorage.getItem('bannerDebugLog') || '[]');
+        log.push(line);
+        if (log.length > 100) log = log.slice(-100);
+        localStorage.setItem('bannerDebugLog', JSON.stringify(log));
+        bannerDebugRender();
+    } catch (e) {}
+}
+
+function bannerDebugSnapshot(where) {
+    try {
+        const g = k => localStorage.getItem(k);
+        const inv = [10, 20, 30, 40].map(m => m + ':' + (g('isInvited_' + m) === 'true' ? 'I' : '-') + (g('isWatched_' + m) === 'true' ? 'W' : '-')).join(' ');
+        bannerDebugLog('SNAP ' + where +
+            ' | state=' + (g('mobuState') || 'normal') +
+            ' | type=' + g('currentBannerType') +
+            ' | pendOnee=' + (g('pendingOneeMessage') ? 'Y' : 'N') +
+            ' | resumeM=' + g('oneeResumeMilestone') +
+            ' | resumeB=' + (g('oneeResumeBanner') ? 'Y' : 'N') +
+            ' | firstHome=' + g('showFirstHomeBanner') +
+            ' | closedTalk=' + g('closedOnTalkBeforeEvent') +
+            ' | rescuePend=' + g('talkAbandonRescuePending') +
+            ' | epi=' + g('epilogueInProgress') +
+            ' | epiReady=' + (isEpilogueReadyPending() ? 'Y' : 'N') +
+            ' | lastRead=' + g('lastBannerReadTime') +
+            ' | pendingB=' + getPendingBanners().length +
+            ' | waitR2=' + (getIsWaitingForRecoveryPhase2() ? 'Y' : 'N') +
+            ' | iine=' + g('iine_display_log') +
+            ' | inv=' + inv);
+    } catch (e) {}
+}
+
+function bannerDebugRender() {
+    try {
+        let el = document.getElementById('banner-debug-view');
+        if (!el) {
+            el = document.createElement('pre');
+            el.id = 'banner-debug-view';
+            el.style.cssText = 'position:fixed;left:0;bottom:0;margin:0;padding:2px 4px;font-size:8px;line-height:1.2;color:#0f0;background:rgba(0,0,0,.55);z-index:99999;pointer-events:none;max-height:35vh;overflow:hidden;white-space:pre-wrap;word-break:break-all;';
+            document.body.appendChild(el);
+        }
+        const log = JSON.parse(localStorage.getItem('bannerDebugLog') || '[]');
+        el.textContent = log.slice(-12).join('\n');
+    } catch (e) {}
+}
+// ===== 診断ログここまで =====
+
 function checkAndShowHomeBanners() {
+    bannerDebugSnapshot('checkAndShowHomeBanners');
     if (getEpilogueInProgress()) return;
     const suppressOneeResumeBanner = hasPendingUnwatchedEvent() || localStorage.getItem('closedOnTalkBeforeEvent') === 'true' || localStorage.getItem('talkAbandonRescuePending');
     const pendingUnwatchedMilestone = [10, 20, 30, 40].find(m => getIsInvited(m) && !isEventMilestoneResolved(m));
@@ -4075,6 +4128,7 @@ function checkAndShowHomeBanners() {
     if (suppressOneeResumeBanner && localStorage.getItem('currentBannerType') === 'onee') {
         localStorage.removeItem('currentBannerType');
         localStorage.removeItem('pendingOneeMessage');
+        bannerDebugLog('SUPPRESS deleted onee banner data');
     }
     if (!suppressOneeResumeBanner && localStorage.getItem('oneeResumeMilestone') && localStorage.getItem('oneeResumeBanner')) {
         localStorage.setItem('currentBannerType', 'onee');
