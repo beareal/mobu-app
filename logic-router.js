@@ -4118,6 +4118,7 @@ function bannerDebugRender() {
     } catch (e) {}
 }
 // ===== 診断ログここまで =====
+bannerDebugLog('VER fix1 loaded');
 
 function checkAndShowHomeBanners() {
     bannerDebugSnapshot('checkAndShowHomeBanners');
