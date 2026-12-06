@@ -361,8 +361,10 @@ overflow-y: auto;
 .line-message p {
     text-align: left;
     white-space: pre-line;
+    margin: 0;
 }
 .line-message {
+width: fit-content;
 max-width: 70%;
 margin-bottom: 12px;
 padding: 12px;
