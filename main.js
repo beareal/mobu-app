@@ -640,7 +640,7 @@ localStorage.removeItem('talkAbandonRescueBackLeft'); localStorage.removeItem('t
 
     if (resetTasksButton) {
         resetTasksButton.addEventListener('click', function() {
-            const isConfirmed = confirm('本当にタスクを選び直しますか？\nこれまでのタスク達成回数はリセットされませんので、ご安心ください');
+            const isConfirmed = confirm('本当にタスクを選び直しますか？\nこれまでの累計タスク数はリセットされませんので、ご安心ください');
             if (isConfirmed) {
                 showScreen('screen-task-select');
             }
