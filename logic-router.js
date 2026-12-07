@@ -33,7 +33,7 @@ const oneeNotificationDialogues = {
         "○○、もしかしてアタシのこと忘れてないでしょうね？！\n連絡ないとソワソワしちゃう👀\nそろそろ○○の元気な「やったよ！」の連絡が恋しいワ🥺"
     ],
     onee_lv2: [
-        "ねぇ、最近ちょっと元気ないんじゃない\nそんな時こそ、自分を丁寧に扱うの🤗\nね、少しだけでいいから手をかけてみて？",
+        "ねぇ、最近ちょっと元気ないんじゃない⁉️\nそんな時こそ、自分を丁寧に扱うの🤗\nね、少しだけでいいから大切なアナタに手をかけてみて？",
         "ヤダ、○○‼️最近ちょっと下向きすぎじゃない⁉️\n……アタシ、上向いて歩くあなたの横顔、\nけっこうなんスキだけどな😘",
         "ホラ、○○鏡見て？…ほら、\nまだまだイケるじゃないの✊✨\nアタシの推しがそんな顔で下向いてたらイヤよ〜？",
         "○○、\nそろそろタスクしなきゃ...って気になってきるんじゃない？\nアタシはお見通しよ😉❣️\nアンタからの報告、楽しみに待ってるんだからね😉💕",
@@ -3058,13 +3058,13 @@ const SLOT_DIALOGUES = [
     { taskId: 'task-select-10', type: 'morning', displayTime: 'now', text: '朝のスキンケア、急いでるとつい雑になっちゃうんですよね。\n今日はゆっくり、ちょっとだけ丁寧にしてみます？' },
     { taskId: 'task-select-10', type: 'afternoon', displayTime: 'now', text: 'さっき鏡を見て、朝のスキンケアを適当に済ませたのを後悔しました…。\nやっぱり朝の保湿って大事ですね。\n夜はしっかり、自分の肌を労わってあげようと思います。' },
     { taskId: 'task-select-10', type: 'afternoon', displayTime: 'now', text: '今日の夜は、撮り溜めしてたドラマ見ながらスキンケアがんばる予定です。\n楽しい事とセットにするとセルフケアも楽しいですね👍\n○○も何か好きな事とセットにしてますか？' },
-    { taskId: 'task-select-10', type: 'night', displayTime: 'now', text: 'お疲れ様です。\n夜のスキンケア、頑張れそうですか？\n無理のない範囲で続けましょうね' },
+    { taskId: 'task-select-10', type: 'night', displayTime: 'now', text: 'お疲れ様です。\n夜のスキンケア、頑張れそうですか？\nお互い無理のない範囲で続けましょうね' },
     { taskId: 'task-select-10', type: 'night', displayTime: 'now', text: '夜のスキンケアって、癒しの時間ですよね。\n○○の肌が、ゆっくり休めますように。' },
     { taskId: 'task-select-10', type: 'all', displayTime: 'now', text: '良い香りの化粧水ってありますよね。\n好きな香りと一緒なら、楽しくケアできそうだと思いません？' },
     { taskId: 'task-select-10', type: 'all', displayTime: 'now', text: '疲れた顔も、優しく触れるだけで少し元気になる気がしますね。\n○○も、頑張った自分をちゃんと労ってください。' },
 
     // ④ 間食 task-select-2
-    { taskId: 'task-select-2', type: 'all', displayTime: 'now', text: '間食、我慢できてます？\n俺は我慢してるけど、昨日夢の中でケーキ食べてしまいました…🫠' },
+    { taskId: 'task-select-2', type: 'all', displayTime: 'now', text: '○○、間食我慢できてます？\n俺は何とかギリギリ我慢してるけど、昨日夢の中でケーキ食べてしまいました…🫠' },
     { taskId: 'task-select-2', type: 'all', displayTime: 'now', text: '今朝、無意識にスイーツ特集見てました…。\nキツいのはきっと最初だけですよね！' },
     { taskId: 'task-select-2', type: 'all', displayTime: 'now', text: '「今日はいいかな」って思う日もありますよね。\nお互い励ましあいながら頑張りましょう！' },
     { taskId: 'task-select-2', type: 'all', displayTime: 'now', text: '間食を我慢すると、\nごはんがすごくおいしく感じる事に気づきました😊' },
