@@ -3558,6 +3558,16 @@ function checkAndShowSaboriBanner() {
     }
     const pendingRaw = localStorage.getItem('saboriPendingDialogue');
     if (pendingRaw) {
+        if (getTotalTasksCompleted() >= 10) {
+            localStorage.removeItem('saboriPendingDialogue');
+            try {
+                const slotInfo = JSON.parse(localStorage.getItem('currentBannerSlotInfo') || 'null');
+                if (slotInfo && slotInfo.slot === 'sabori') {
+                    const staleBanner = document.getElementById('fake-notification-banner');
+                    if (staleBanner) staleBanner.classList.remove('show');
+                }
+            } catch (e) {}
+        } else {
         const pending = JSON.parse(pendingRaw);
         const isRead = localStorage.getItem('tappedSlot_' + pending.date + '_sabori') === 'true';
         if (!isRead) {
@@ -3568,6 +3578,7 @@ function checkAndShowSaboriBanner() {
             return;
         }
         localStorage.removeItem('saboriPendingDialogue');
+        }
     }
     const currentHour = new Date().getHours();
    if (getPendingBanners().length > 0) {
