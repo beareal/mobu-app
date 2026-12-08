@@ -1,0 +1,13 @@
+{
+  "UserPromptSubmit": [
+    {
+      "matcher": "",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "echo {\"hookSpecificOutput\": {\"hookEventName\": \"UserPromptSubmit\", \"additionalContext\": \"【強制ルール】ユーザーの発言を受けたら、回答・調査・作業を始める前に必ずテキストで以下を行え。1) ユーザーが本当に言いたい核心を1行で復唱する。2) ユーザーの提案・仮説を勝手に別の検証対象へすり替えていないか確認する。3) 許可なく提案・修正・造語・未確認の断定をしようとしていないか点検する。核心が一意に取れない場合は調査を始めず、テキストで確認せよ。\"}}"
+        }
+      ]
+    }
+  ]
+}
