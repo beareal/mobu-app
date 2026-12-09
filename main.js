@@ -523,7 +523,8 @@ localStorage.removeItem('talkResumeData'); localStorage.removeItem('talkStampPen
 localStorage.setItem('talkReadConfirmedTime', Date.now().toString());      
 if (localStorage.getItem('recoveryFollowUpTalkShown') === 'true') { localStorage.removeItem('recoveryFollowUpFixedDialogue'); localStorage.removeItem('recoveryFollowUpTalkShown'); setIsWaitingForRecoveryPhase2(false); }
 localStorage.removeItem('replayGlowMark');
-         localStorage.removeItem('replayBannerText'); localStorage.removeItem('replayRecoveryText'); localStorage.removeItem('replayReactionText');        
+         localStorage.removeItem('replayBannerText'); localStorage.removeItem('replayRecoveryText'); localStorage.removeItem('replayReactionText');
+         localStorage.removeItem('returnBannerReportTalk'); localStorage.removeItem('replayReturnBannerText');
 if (localStorage.getItem('talkResumeOnee') === 'true') { localStorage.removeItem('oneeResumeBanner'); localStorage.removeItem('talkResumeOnee'); }        
 if (localStorage.getItem('returnBannerWonOnee') === 'true') {
                 localStorage.removeItem('returnBannerWonOnee');

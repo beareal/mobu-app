@@ -1128,6 +1128,8 @@ newReplyStamp.addEventListener('click', function() {
 }, { once: true });
 
                 // [B] 通常のタスク報告で遷移してきた場合（これまでの処理）
+                localStorage.removeItem('returnBannerReportTalk');
+                localStorage.removeItem('replayReturnBannerText');
                 inputBar.style.display = 'block';
                 moodSelector.style.display = 'none';
                 replyArea.style.display = 'none';
@@ -1900,8 +1902,11 @@ function buildTalkReplayContext(milestone) {
         bannerText = followUpText.replace(/○○/g, nickname);
     } else if (variant === 'slot') {
         bannerText = getTalkReplaySlotBannerText();
+    } else if (localStorage.getItem('returnBannerReportTalk') === 'true') {
+        bannerText = localStorage.getItem('replayReturnBannerText') || '';
     }
-    return { milestone, variant, reportTask, reportText, reactionText, bannerText, recoveryText };
+    const returnBannerPrefix = variant === 'normal' && localStorage.getItem('returnBannerReportTalk') === 'true';
+    return { milestone, variant, reportTask, reportText, reactionText, bannerText, recoveryText, returnBannerPrefix };
 }
 
 function saveTalkReplayContext(milestone, source) {
@@ -1993,7 +1998,9 @@ function startTalkReplay() {
     const nickname = localStorage.getItem('nickname') || 'あなた';
     const messages = milestoneMessages[milestone];
 
-    setIsInvited(milestone, true);
+    if (!(context.variant === 'normal' && context.source !== 'event')) {
+        setIsInvited(milestone, true);
+    }
 
     const beginCommonTail = function(baseDelay) {
         appendLineMessage('mobu', messages[0].replace(/○○/g, nickname), baseDelay);
@@ -2144,13 +2151,50 @@ function startTalkReplay() {
             break;
         }
         default:
-            if (context.reportText) {
-                appendLineMessage('user', context.reportText, 500);
+            if (context.source === 'event') {
+                if (context.reportText) {
+                    appendLineMessage('user', context.reportText, 500);
+                }
+                if (context.reactionText) {
+                    appendLineMessage('mobu', context.reactionText, 1500);
+                }
+                beginCommonTail(3000);
+                break;
             }
-            if (context.reactionText) {
-                appendLineMessage('mobu', context.reactionText, 1500);
+            const runNormalReplayTail = function(startDelay) {
+                let tailDelay = startDelay;
+                if (context.returnBannerPrefix) {
+                    appendLineMessage('user', 'タスクやってて遅くなっちゃった!今から向かうね。でも先に報告だけさせて笑', tailDelay);
+                    tailDelay += 1000;
+                }
+                if (context.reportText) {
+                    appendLineMessage('user', context.reportText, tailDelay);
+                    tailDelay += 1000;
+                }
+                if (context.reactionText) {
+                    appendLineMessage('mobu', context.reactionText, tailDelay);
+                    tailDelay += 1000;
+                }
+                setTimeout(() => {
+                    showGenericStampReplySelector(function(stampSrc) {
+                        appendUserStampMessage(stampSrc);
+                        localStorage.removeItem('talkResumeData'); localStorage.removeItem('talkStampPending'); localStorage.removeItem('talkResumeMark');
+                        localStorage.setItem('talkReadConfirmedTime', Date.now().toString());
+                        checkAndSetupEvent();
+                    });
+                }, tailDelay + 1000);
+            };
+            if (context.bannerText) {
+                appendLineMessage('mobu', context.bannerText, 500);
+                setTimeout(() => {
+                    showGenericStampReplySelector(function(stampSrc) {
+                        appendUserStampMessage(stampSrc);
+                        runNormalReplayTail(500);
+                    });
+                }, 2000);
+            } else {
+                runNormalReplayTail(500);
             }
-            beginCommonTail(3000);
     }
 }
 
@@ -2220,6 +2264,11 @@ window.isBackButtonBlocked = false;
 
            newReplyStamp.addEventListener('click', function() {
     appendUserStampMessage('assets/images/stamp_now.webp');
+    localStorage.removeItem('talkReplayPending');
+    localStorage.removeItem('talkReplayContext');
+    localStorage.removeItem('talkReplayActive');
+    localStorage.removeItem('returnBannerReportTalk');
+    localStorage.removeItem('replayReturnBannerText');
 if (localStorage.getItem('talkAbandonRescueInTalk') === String(eventTriggeredMilestone)) { localStorage.removeItem('talkResumeData'); localStorage.removeItem('talkStampPending'); localStorage.removeItem('talkResumeMark'); localStorage.removeItem('talkAbandonRescueInTalk'); localStorage.removeItem('closedOnTalkBeforeEvent'); }    
     setTimeout(() => {
         if (eventTriggeredMilestone === 40) {
@@ -3447,6 +3496,10 @@ function handleBannerAwareTaskReport(reportedTask, userTaskReportText, initialDe
         }
     } else {
         bannerText = getCurrentBannerText();
+    }
+    if (currentBannerType === 'return_banner') {
+        localStorage.setItem('replayReturnBannerText', bannerText);
+        localStorage.setItem('returnBannerReportTalk', 'true');
     }
     appendLineMessage('mobu', bannerText, initialDelay);
     initialDelay += 1500;
