@@ -2180,7 +2180,13 @@ function startTalkReplay() {
                         appendUserStampMessage(stampSrc);
                         localStorage.removeItem('talkResumeData'); localStorage.removeItem('talkStampPending'); localStorage.removeItem('talkResumeMark');
                         localStorage.setItem('talkReadConfirmedTime', Date.now().toString());
-                        checkAndSetupEvent();
+                        const eventFired = checkAndSetupEvent();
+                        if (!eventFired) {
+                            localStorage.removeItem('talkReplayPending');
+                            localStorage.removeItem('talkReplayContext');
+                            localStorage.removeItem('talkReplayActive');
+                            window.isBackButtonBlocked = willCafeEventTriggerNow();
+                        }
                     });
                 }, tailDelay + 1000);
             };
@@ -2198,6 +2204,13 @@ function startTalkReplay() {
     }
 }
 
+function clearCompletedReportTalkRecords() {
+    localStorage.removeItem('returnBannerReportTalk');
+    localStorage.removeItem('replayReturnBannerText');
+    localStorage.removeItem('savedTaskReactionText');
+    localStorage.removeItem('replayReactionText');
+}
+
 function checkAndSetupEvent() {
     const previousTotal = getPreviousTotalTasks();
     const currentTotal = getTotalTasksCompleted();
@@ -2212,7 +2225,8 @@ function checkAndSetupEvent() {
     for (const m of milestones) {
                 if (localStorage.getItem('closedOnTalkBeforeEvent') !== 'true' && getIsInvited(m) && !getIsWatched(m)) {
             console.log(`マイルストーン${m}が未視聴のため、次のイベント検知を保留`);
-            return;
+            clearCompletedReportTalkRecords();
+            return false;
         }
     }
 
@@ -2293,9 +2307,13 @@ if (localStorage.getItem('talkAbandonRescueInTalk') === String(eventTriggeredMil
 
         }, baseDelay + 4500);
 
+        clearCompletedReportTalkRecords();
+        return true;
     } else {
         console.log(`通常タスク報告。累計: ${currentTotal} (前回: ${previousTotal})`);
+        clearCompletedReportTalkRecords();
     }
+    return false;
 }
 
 // ===============================================
@@ -3313,7 +3331,7 @@ const SABORI_DIALOGUES = [
     { id: 3, text: '言い辛いんですが、今日は自分のルーティンが全然ダメで…。さっきまで少し落ち込んでました。でも『休むのもセルフケアのうち』ってことで、ゆるく続けるのも俺たちらしいですよね！' },
     { id: 4, text: '白状します！今日の俺、自分との約束をひとつも守れませんでした…。\nでも○○に打ち明けたら少しスッキリしました！明日からまた気持ちを切り替えてリスタートします！' },
     { id: 5, text: '今日は自分のルーティン、どうしてもやる気にならなくて全滅でした…。たまにはこういう日があってもいいですよね。明日、今日できなかった分をちょっとだけ一緒に頑張りませんか？' },
-    { id: 1, text: '…実は俺、今日やろうと思ってた自分のルーティン、一つもできなかったんです。でも一番格好悪い所を知られたくない○○にあえて伝えました。明日から気合い入れるので、懲りずに応援してくれたら嬉しいです。' },
+    { id: 1, text: '実は僕、今日やろうと思ってた自分のルーティン、一つもできなかったんです。でも一番格好悪い所を知られたくない○○にあえて伝えました。明日から気合い入れるので、懲りずに応援してくれたら嬉しいです。' },
 ];
 
 // サボり検知セリフの表示済み管理
