@@ -905,6 +905,7 @@ let oneeResumeDelay = 1000;
                 } else if ([10, 20, 30, 40].includes(parseInt(localStorage.getItem('talkAbandonRescueReportMilestone') || '0', 10))) {
     const rescueReportMilestone = parseInt(localStorage.getItem('talkAbandonRescueReportMilestone'), 10);
     localStorage.removeItem('talkAbandonRescueReportMilestone');
+    beginTalkConversation('report');
     inputBar.style.display = 'block';
     moodSelector.style.display = 'none';
     replyArea.style.display = 'none';
@@ -934,6 +935,7 @@ if (rescueReportMilestone !== 40) { localStorage.setItem('talkAbandonRescueInTal
         rescueReportReplyStamp.parentNode.replaceChild(newRescueReportStamp, rescueReportReplyStamp);
         newRescueReportStamp.addEventListener('click', function() {
             appendUserStampMessage('assets/images/stamp_now.webp');
+            finishReportTalkConversation();
                   if (localStorage.getItem('talkAbandonRescueInTalk') === String(rescueReportMilestone)) { localStorage.removeItem('talkResumeData'); localStorage.removeItem('talkStampPending'); localStorage.removeItem('talkResumeMark'); localStorage.removeItem('talkAbandonRescueInTalk'); }
                   setTimeout(() => {
                 if (rescueReportMilestone === 40) {
@@ -2258,6 +2260,21 @@ function getTalkConversationClassification() {
     if (!state) return { hasReportMaterials: false, eventRelated: false };
     return { hasReportMaterials: !!state.hasReportMaterials, eventRelated: !!state.eventRelated };
 }
+function beginEventInvitationConversation(milestone) {
+    const prev = getTalkConversationState();
+    const base = prev && prev.kind === 'report' ? prev : null;
+    saveTalkConversationState({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        kind: 'event',
+        milestone: milestone || 0,
+        hasReportMaterials: !!(base && base.hasReportMaterials),
+        eventRelated: true,
+        status: 'incomplete',
+        materials: base ? JSON.parse(JSON.stringify(base.materials)) : { reportTask: localStorage.getItem('currentReportTask') || '', mobuTexts: [], userTexts: [] },
+        transcript: base ? base.transcript.slice() : [],
+        updatedAt: Date.now()
+    });
+}
 
 function checkAndSetupEvent() {
     const previousTotal = getPreviousTotalTasks();
@@ -2303,6 +2320,8 @@ function checkAndSetupEvent() {
         // 招待済フラグをON
         setIsInvited(eventTriggeredMilestone, true);
         saveTalkReplayContext(eventTriggeredMilestone, 'event');
+        finishReportTalkConversation();
+        beginEventInvitationConversation(eventTriggeredMilestone);
 
         // 現在のinitialDelayを取得するため、チャット欄の最後のメッセージ数から推定
         // リアクションメッセージの後に連投するため1000ms間隔で3通表示
