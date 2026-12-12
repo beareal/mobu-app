@@ -1940,6 +1940,12 @@ function maybeShowTalkReplayMonologue() {
     if (!pending) return false;
     const milestone = parseInt(pending, 10);
     if (![10, 20, 30, 40].includes(milestone)) return false;
+    if (!isStoredTalkReplayAllowed()) {
+        localStorage.removeItem('talkReplayPending');
+        localStorage.removeItem('talkReplayContext');
+        localStorage.removeItem('talkReplayActive');
+        return false;
+    }
     localStorage.removeItem('closedOnTalkBeforeEvent');
     localStorage.removeItem('talkAbandonRescuePending');
     localStorage.removeItem('talkAbandonRescueReportMilestone');
@@ -1953,15 +1959,30 @@ function maybeShowTalkReplayMonologue() {
 
 function handleTalkReplayHiddenOnTalkScreen() {
     clearTalkReplayIfResolved();
-    const milestone = getTalkReplayTargetMilestone();
-    if (!milestone) return;
+    const state = getTalkConversationState();
+    if (state && state.kind === 'replay' && state.status === 'incomplete') {
+        const replayMilestone = parseInt(state.milestone, 10);
+        if ([10, 20, 30, 40].includes(replayMilestone)) localStorage.setItem('talkReplayPending', String(replayMilestone));
+        return;
+    }
+    if (!isTalkConversationReplayable(state)) {
+        localStorage.removeItem('talkReplayPending');
+        localStorage.removeItem('talkReplayContext');
+        return;
+    }
+    const milestone = state.kind === 'event' ? parseInt(state.milestone, 10) : getTalkReplayTargetMilestone();
+    if (![10, 20, 30, 40].includes(milestone)) {
+        localStorage.removeItem('talkReplayPending');
+        localStorage.removeItem('talkReplayContext');
+        return;
+    }
     localStorage.setItem('talkReplayPending', String(milestone));
     const invited = getIsInvited(milestone);
     let context = null;
     try { context = JSON.parse(localStorage.getItem('talkReplayContext') || 'null'); } catch (e) { context = null; }
     const contextMatches = context && String(context.milestone) === String(milestone) && context.source === 'event';
     if (!invited || !contextMatches) {
-        saveTalkReplayContext(milestone, 'hide');
+        saveTalkReplayContext(milestone, state.kind === 'event' ? 'event' : 'hide');
     }
 }
 
@@ -2000,6 +2021,7 @@ function startTalkReplay() {
         return;
     }
 
+    beginTalkReplayPlayback(context);
     const nickname = localStorage.getItem('nickname') || 'あなた';
     const messages = milestoneMessages[milestone];
 
@@ -2030,6 +2052,7 @@ function startTalkReplay() {
 
             newReplyStamp.addEventListener('click', function() {
                 appendUserStampMessage('assets/images/stamp_now.webp');
+                finishTalkConversation();
                 localStorage.setItem('talkReadConfirmedTime', Date.now().toString());
                 localStorage.removeItem('talkResumeData');
                 localStorage.removeItem('talkStampPending');
@@ -2183,6 +2206,7 @@ function startTalkReplay() {
                 setTimeout(() => {
                     showGenericStampReplySelector(function(stampSrc) {
                         appendUserStampMessage(stampSrc);
+                        finishTalkConversation();
                         localStorage.removeItem('talkResumeData'); localStorage.removeItem('talkStampPending'); localStorage.removeItem('talkResumeMark');
                         localStorage.setItem('talkReadConfirmedTime', Date.now().toString());
                         const eventFired = checkAndSetupEvent();
@@ -2262,7 +2286,7 @@ function getTalkConversationClassification() {
 }
 function beginEventInvitationConversation(milestone) {
     const prev = getTalkConversationState();
-    const base = prev && prev.kind === 'report' ? prev : null;
+    const base = prev && (prev.kind === 'report' || prev.kind === 'replay') ? prev : null;
     saveTalkConversationState({
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
         kind: 'event',
@@ -2271,6 +2295,43 @@ function beginEventInvitationConversation(milestone) {
         eventRelated: true,
         status: 'incomplete',
         materials: base ? JSON.parse(JSON.stringify(base.materials)) : { reportTask: localStorage.getItem('currentReportTask') || '', mobuTexts: [], userTexts: [] },
+        transcript: base ? base.transcript.slice() : [],
+        updatedAt: Date.now()
+    });
+}
+function isTalkConversationReplayable(state) {
+    if (!state || state.status !== 'incomplete') return false;
+    if (state.kind === 'replay') return true;
+    if (state.kind === 'event') return state.eventRelated && [10, 20, 30, 40].includes(state.milestone) && state.transcript.length > 0;
+    if (state.kind === 'report') {
+        const materials = state.materials || {};
+        return state.hasReportMaterials && (materials.userTexts || []).length > 0 && (materials.mobuTexts || []).length > 0;
+    }
+    return false;
+}
+function isStoredTalkReplayAllowed() {
+    return isTalkConversationReplayable(getTalkConversationState());
+}
+function finishTalkConversation() {
+    const state = getTalkConversationState();
+    if (state) {
+        state.status = 'complete';
+        state.updatedAt = Date.now();
+        saveTalkConversationState(state);
+    }
+}
+function beginTalkReplayPlayback(context) {
+    const prev = getTalkConversationState();
+    const base = prev && (prev.kind === 'report' || prev.kind === 'event' || prev.kind === 'replay') ? prev : null;
+    const milestone = context ? parseInt(context.milestone, 10) || 0 : 0;
+    saveTalkConversationState({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        kind: 'replay',
+        milestone,
+        hasReportMaterials: !!(context && (context.reportText || context.reactionText || context.bannerText || context.reportTask)),
+        eventRelated: !!(context && (context.source === 'event' || [10, 20, 30, 40].includes(milestone))),
+        status: 'incomplete',
+        materials: base ? JSON.parse(JSON.stringify(base.materials)) : { reportTask: context && context.reportTask || '', mobuTexts: [], userTexts: [] },
         transcript: base ? base.transcript.slice() : [],
         updatedAt: Date.now()
     });
