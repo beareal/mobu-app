@@ -1397,6 +1397,7 @@ function appendLineMessage(sender, text, delay = 0) {
         p.textContent = text;
         messageDiv.appendChild(p);
         chatArea.appendChild(messageDiv);
+        recordTalkConversationMessage(sender, text);
         chatArea.scrollTop = chatArea.scrollHeight;
         messageDiv.addEventListener('animationend', () => {
             messageDiv.classList.remove('new');
@@ -1701,6 +1702,7 @@ function setupReportScreen(completedTasks) {
         currentScreen.onclick = function() {
             localStorage.setItem('currentReportTask', completedTasks[0]);
             localStorage.removeItem('pendingReportTasks');
+            beginTalkConversation('report');
             showScreen('screen-line');
         };
     } else {
@@ -1726,6 +1728,7 @@ function setupReportScreen(completedTasks) {
                 
                 localStorage.setItem('currentReportTask', task);
                 localStorage.removeItem('pendingReportTasks');
+                beginTalkConversation('report');
                 showScreen('screen-line');
             };
             currentSelectionArea.appendChild(btn);
@@ -2204,11 +2207,56 @@ function startTalkReplay() {
     }
 }
 
-function clearCompletedReportTalkRecords() {
-    localStorage.removeItem('returnBannerReportTalk');
-    localStorage.removeItem('replayReturnBannerText');
-    localStorage.removeItem('savedTaskReactionText');
-    localStorage.removeItem('replayReactionText');
+const TALK_CONVERSATION_KEY = 'talkConversationState';
+function getTalkConversationState() {
+    try { return JSON.parse(localStorage.getItem(TALK_CONVERSATION_KEY) || 'null'); } catch (e) { return null; }
+}
+function saveTalkConversationState(state) {
+    if (state) localStorage.setItem(TALK_CONVERSATION_KEY, JSON.stringify(state));
+    else localStorage.removeItem(TALK_CONVERSATION_KEY);
+}
+function beginTalkConversation(kind, milestone) {
+    saveTalkConversationState({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        kind: kind || 'report',
+        milestone: milestone || 0,
+        hasReportMaterials: kind === 'report',
+        eventRelated: false,
+        status: 'incomplete',
+        materials: { reportTask: localStorage.getItem('currentReportTask') || '', mobuTexts: [], userTexts: [] },
+        transcript: [],
+        updatedAt: Date.now()
+    });
+}
+function recordTalkConversationMessage(sender, text) {
+    const state = getTalkConversationState();
+    if (!state || state.status !== 'incomplete' || typeof text !== 'string' || !text) return;
+    state.transcript.push({ sender, text, at: Date.now() });
+    if (sender === 'user') state.materials.userTexts.push(text);
+    else state.materials.mobuTexts.push(text);
+    state.updatedAt = Date.now();
+    saveTalkConversationState(state);
+}
+function finishReportTalkConversation() {
+    const state = getTalkConversationState();
+    if (state && state.kind === 'report') {
+        state.status = 'complete';
+        state.updatedAt = Date.now();
+        saveTalkConversationState(state);
+    }
+}
+function endTalkConversation() {
+    const state = getTalkConversationState();
+    if (state) {
+        state.status = 'ended';
+        state.updatedAt = Date.now();
+        saveTalkConversationState(state);
+    }
+}
+function getTalkConversationClassification() {
+    const state = getTalkConversationState();
+    if (!state) return { hasReportMaterials: false, eventRelated: false };
+    return { hasReportMaterials: !!state.hasReportMaterials, eventRelated: !!state.eventRelated };
 }
 
 function checkAndSetupEvent() {
@@ -2225,7 +2273,7 @@ function checkAndSetupEvent() {
     for (const m of milestones) {
                 if (localStorage.getItem('closedOnTalkBeforeEvent') !== 'true' && getIsInvited(m) && !getIsWatched(m)) {
             console.log(`マイルストーン${m}が未視聴のため、次のイベント検知を保留`);
-            clearCompletedReportTalkRecords();
+            finishReportTalkConversation();
             return false;
         }
     }
@@ -2307,11 +2355,11 @@ if (localStorage.getItem('talkAbandonRescueInTalk') === String(eventTriggeredMil
 
         }, baseDelay + 4500);
 
-        clearCompletedReportTalkRecords();
+        finishReportTalkConversation();
         return true;
     } else {
         console.log(`通常タスク報告。累計: ${currentTotal} (前回: ${previousTotal})`);
-        clearCompletedReportTalkRecords();
+        finishReportTalkConversation();
     }
     return false;
 }
@@ -3775,6 +3823,7 @@ function appendUserStampMessage(stampSrc) {
 
     messageDiv.appendChild(stampImg);
     chatArea.appendChild(messageDiv);
+    recordTalkConversationMessage('user', '[stamp]');
 
     // チャットを最下部にスクロール
     chatArea.scrollTop = chatArea.scrollHeight;
