@@ -812,6 +812,7 @@ if (localStorage.getItem('recoveryFollowUpTalkShown') === 'true') { localStorage
                 replyArea.style.display = 'flex';
                           const rescueMilestone = notification.milestone;
                 const rescuePartsCount = notification.message.split('@@').length;
+                beginTalkConversation('rescue', rescueMilestone);
                 appendSplitDialogueMessage('mobu', notification.message, 100);
                                 setIsInvited(rescueMilestone, true);
       if (rescueMilestone !== 40) { localStorage.setItem('talkAbandonRescueInTalk', String(rescueMilestone)); localStorage.removeItem('talkAbandonRescueBackLeft'); }
@@ -826,6 +827,7 @@ if (localStorage.getItem('recoveryFollowUpTalkShown') === 'true') { localStorage
                     newRescueStamp.addEventListener('click', function() {
                     if (localStorage.getItem('talkAbandonRescueInTalk') === String(rescueMilestone)) { localStorage.removeItem('talkResumeData'); localStorage.removeItem('talkStampPending'); localStorage.removeItem('talkResumeMark'); localStorage.removeItem('talkAbandonRescueInTalk'); }
                         appendUserStampMessage('assets/images/stamp_now.webp');
+                        finishTalkConversation();
                         setTimeout(() => {
                             if (rescueMilestone === 40) {
                                 playFadeTransition(() => {
