@@ -138,7 +138,7 @@ const recoveryDialogues = {
     // Ver.1 (タスク達成回数 0-9回)
     ver1: {
         onee_lv1: [
-            "○○！自分磨き再開したのね💖@@…って、また口調がっ💦\nもう『アタシ』じゃなくて『俺』ですから！\nおかえり😊ほんとに嬉しい。@@タスクの話に戻るけど",
+            "○○💕タスク再開したのね💖@@…って、また口調がっ💦\nもう『アタシ』じゃなくて『俺』ですから！\nおかえり😊ほんとに嬉しい。@@タスクの話に戻るけど",
             "○○～！再開したのね❣️Big love🫶@@スミマセン！今のハイテンションなノリはスルーでお願いします！\n俺もいつもの自分に戻りました。\nでも、ノリはともかく\nメッセージの内容自体は本心です！@@気を取り直して笑",
             "おかえりな再起動～🤩○○！再開して偉いじゃない🫶@@待ってください！\n今のノリ、無しで！\n○○が再開してくれた嬉しさでオネェのテンションで送っちゃいました…🫠",
             "再開したのね、○○❣️数日で再開するなんてさすがよ‼️@@…気を付けてたのに、オネェの名残が…。すみません、今の見なかったことにして下さい笑\nそんな事より",
@@ -2408,6 +2408,7 @@ window.isBackButtonBlocked = false;
 
            newReplyStamp.addEventListener('click', function() {
     appendUserStampMessage('assets/images/stamp_now.webp');
+    finishTalkConversation();
     localStorage.removeItem('talkReplayPending');
     localStorage.removeItem('talkReplayContext');
     localStorage.removeItem('talkReplayActive');
