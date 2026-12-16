@@ -187,68 +187,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // アプリ起動時にURLのハッシュをチェック
-    if (window.location.hash) {
-        const params = new URLSearchParams(window.location.hash.substring(1));
-        const type = params.get('notificationType');
-        const message = params.get('message');
-        if (type && message) {
-            console.log('URLハッシュから通知クリックを検知');
-            if (!getEpilogueInProgress()) {
-                if (maybeShowMonologueResume()) {
-                    history.replaceState(null, null, ' ');
-                    return;
-                }
-                handleOSNotificationClick(type, decodeURIComponent(message));
-            }
-            // 処理後にハッシュをクリアしてリロードによる再実行を防ぐ
-            history.replaceState(null, null, ' ');
-        }
-    // ここまでが最後の仕上げ
-    }
-        updateHomeTasks();
-    const urlParams = new URLSearchParams(window.location.search);
-    let epilogueResumed = false;
-    if (urlParams.get('from') === 'notification') {
-        if (getEpilogueInProgress()) {
-            startEpiloguePlayback();
-            epilogueResumed = true;
-        } else {
-        if (maybeShowTalkReplayMonologue()) {
-            history.replaceState(null, null, window.location.pathname);
-            return;
-        }
-        if (maybeShowMonologueResume()) {
-            history.replaceState(null, null, window.location.pathname);
-            return;
-        }
-        const notifUnwatchedMark = JSON.parse(localStorage.getItem('cinematicUnwatched') || 'null');
-if (notifUnwatchedMark) {
-    notifUnwatchedMark.resumed = true;
-    localStorage.setItem('cinematicUnwatched', JSON.stringify(notifUnwatchedMark));
-    preloadImage(`assets/cinema/ver${notifUnwatchedMark.ver}cinema.webp`);
-    playBlinkVideo(() => {
-        showCinematicScene(notifUnwatchedMark.ver, notifUnwatchedMark.level);
-    });
-    return;
-}
-        history.replaceState(null, null, window.location.pathname);
-        if (localStorage.getItem('appPhase') === 'main_loop' && localStorage.getItem('talkResumeMark') === 'true' && localStorage.getItem('closedOnTalkBeforeEvent') !== 'true') { updateHomeTasks(); showScreen('screen-line'); return; }
-        const appPhase = localStorage.getItem('appPhase');
-        if (appPhase === 'main_loop') {
-            updateHomeTasks();
-                if (localStorage.getItem('closedOnTalkBeforeEvent') === 'true' && !localStorage.getItem('talkAbandonRescueBackLeft') && Date.now() - parseInt(localStorage.getItem('lastCompletionTimestamp') || '0', 10) <= 24 * 60 * 60 * 1000) {
-            showScreen('screen-line');
-            return;
-        }
-        showScreen('screen-home');
-        showEpilogueReadyPopup();
-        return;
-        }
-        }
-    }
-    if (!epilogueResumed) showSplashScreen();
-
     // --- 各画面のイベントリスナーを登録 ---
 
     // A-1: ウェルカム画面
@@ -683,6 +621,68 @@ if (calNextEl) {
 // カレンダーを現在の表示月で初期化
 renderCalendar(currentCalendarDate || new Date());
 // --- カレンダーのイベント設定（ここまで） ---
+
+    // アプリ起動時にURLのハッシュをチェック
+    if (window.location.hash) {
+        const params = new URLSearchParams(window.location.hash.substring(1));
+        const type = params.get('notificationType');
+        const message = params.get('message');
+        if (type && message) {
+            console.log('URLハッシュから通知クリックを検知');
+            if (!getEpilogueInProgress()) {
+                if (maybeShowMonologueResume()) {
+                    history.replaceState(null, null, ' ');
+                    return;
+                }
+                handleOSNotificationClick(type, decodeURIComponent(message));
+            }
+            // 処理後にハッシュをクリアしてリロードによる再実行を防ぐ
+            history.replaceState(null, null, ' ');
+        }
+    // ここまでが最後の仕上げ
+    }
+        updateHomeTasks();
+    const urlParams = new URLSearchParams(window.location.search);
+    let epilogueResumed = false;
+    if (urlParams.get('from') === 'notification') {
+        if (getEpilogueInProgress()) {
+            startEpiloguePlayback();
+            epilogueResumed = true;
+        } else {
+        if (maybeShowTalkReplayMonologue()) {
+            history.replaceState(null, null, window.location.pathname);
+            return;
+        }
+        if (maybeShowMonologueResume()) {
+            history.replaceState(null, null, window.location.pathname);
+            return;
+        }
+        const notifUnwatchedMark = JSON.parse(localStorage.getItem('cinematicUnwatched') || 'null');
+if (notifUnwatchedMark) {
+    notifUnwatchedMark.resumed = true;
+    localStorage.setItem('cinematicUnwatched', JSON.stringify(notifUnwatchedMark));
+    preloadImage(`assets/cinema/ver${notifUnwatchedMark.ver}cinema.webp`);
+    playBlinkVideo(() => {
+        showCinematicScene(notifUnwatchedMark.ver, notifUnwatchedMark.level);
+    });
+    return;
+}
+        history.replaceState(null, null, window.location.pathname);
+        if (localStorage.getItem('appPhase') === 'main_loop' && localStorage.getItem('talkResumeMark') === 'true' && localStorage.getItem('closedOnTalkBeforeEvent') !== 'true') { updateHomeTasks(); showScreen('screen-line'); return; }
+        const appPhase = localStorage.getItem('appPhase');
+        if (appPhase === 'main_loop') {
+            updateHomeTasks();
+                if (localStorage.getItem('closedOnTalkBeforeEvent') === 'true' && !localStorage.getItem('talkAbandonRescueBackLeft') && Date.now() - parseInt(localStorage.getItem('lastCompletionTimestamp') || '0', 10) <= 24 * 60 * 60 * 1000) {
+            showScreen('screen-line');
+            return;
+        }
+        showScreen('screen-home');
+        showEpilogueReadyPopup();
+        return;
+        }
+        }
+    }
+    if (!epilogueResumed) showSplashScreen();
 
 });
 
