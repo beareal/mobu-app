@@ -182,6 +182,7 @@ document.addEventListener('DOMContentLoaded', function() {
             console.log('アプリが開いた状態で通知クリックを検知');
             if (getEpilogueInProgress()) { startEpiloguePlayback(); return; }
             if (maybeShowTalkReplayMonologue()) return;
+            if (maybeShowMonologueResume()) return;
             handleOSNotificationClick(event.data.notificationType, event.data.message);
         }
     });
@@ -194,6 +195,10 @@ document.addEventListener('DOMContentLoaded', function() {
         if (type && message) {
             console.log('URLハッシュから通知クリックを検知');
             if (!getEpilogueInProgress()) {
+                if (maybeShowMonologueResume()) {
+                    history.replaceState(null, null, ' ');
+                    return;
+                }
                 handleOSNotificationClick(type, decodeURIComponent(message));
             }
             // 処理後にハッシュをクリアしてリロードによる再実行を防ぐ
@@ -210,6 +215,10 @@ document.addEventListener('DOMContentLoaded', function() {
             epilogueResumed = true;
         } else {
         if (maybeShowTalkReplayMonologue()) {
+            history.replaceState(null, null, window.location.pathname);
+            return;
+        }
+        if (maybeShowMonologueResume()) {
             history.replaceState(null, null, window.location.pathname);
             return;
         }
@@ -250,6 +259,7 @@ if (notifUnwatchedMark) {
             requestNotificationPermission();
             if (getEpilogueInProgress()) { startEpiloguePlayback(); return; }
             if (maybeShowTalkReplayMonologue()) return;
+            if (maybeShowMonologueResume()) return;
 const cinematicUnwatchedMark = JSON.parse(localStorage.getItem('cinematicUnwatched') || 'null');
 if (cinematicUnwatchedMark) {
     cinematicUnwatchedMark.resumed = true;
@@ -886,6 +896,7 @@ document.addEventListener('visibilitychange', function() {
     } else if (document.visibilityState === 'visible') {
         if (getEpilogueInProgress()) { startEpiloguePlayback(); return; }
         if (maybeShowTalkReplayMonologue()) return;
+        if (maybeShowMonologueResume()) return;
         const hasTalkEventResume = localStorage.getItem('closedOnTalkBeforeEvent') === 'true' && !localStorage.getItem('talkAbandonRescueBackLeft') && Date.now() - parseInt(localStorage.getItem('lastCompletionTimestamp') || '0', 10) <= 24 * 60 * 60 * 1000;
         if (document.querySelector('.screen.active') && document.querySelector('.screen.active').id === 'screen-home' && isEpilogueReadyPending()) {
             showEpilogueReadyPopup();

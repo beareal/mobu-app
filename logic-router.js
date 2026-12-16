@@ -1959,6 +1959,21 @@ function maybeShowTalkReplayMonologue() {
     return true;
 }
 
+function maybeShowMonologueResume() {
+    if (getEpilogueInProgress()) return false;
+    const activeScreen = document.querySelector('.screen.active');
+    if (activeScreen && activeScreen.id === 'screen-monologue') return true;
+    const raw = localStorage.getItem('monologuePendingMilestone');
+    if (!raw) return false;
+    const milestone = parseInt(raw, 10);
+    if (![10, 20, 30, 40].includes(milestone) || !getIsInvited(milestone) || isEventMilestoneResolved(milestone)) {
+        localStorage.removeItem('monologuePendingMilestone');
+        return false;
+    }
+    presentMonologueScreen(milestone);
+    return true;
+}
+
 function handleTalkReplayHiddenOnTalkScreen() {
     clearTalkReplayIfResolved();
     const state = getTalkConversationState();
