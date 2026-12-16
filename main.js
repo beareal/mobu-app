@@ -547,20 +547,7 @@ if (localStorage.getItem('returnBannerWonOnee') === 'true') {
             if (pendingMilestone > 0) {
                 // 強制回収フロー：モノローグ画面へ
 if (localStorage.getItem('talkAbandonRescueInTalk') === String(pendingMilestone)) { localStorage.setItem('talkAbandonRescueBackLeft', String(pendingMilestone)); localStorage.removeItem('talkAbandonRescueInTalk'); }
-                playFadeTransition(() => {
-                    showScreen('screen-monologue');
-                    const monologueScreen = document.getElementById('screen-monologue');
-                    monologueScreen.addEventListener('click', function() {
-localStorage.removeItem('talkAbandonRescueBackLeft'); localStorage.removeItem('talkAbandonRescueMonologueExit'); 
-                        playFadeTransition(() => {
-                            if (pendingMilestone === 40) {
-                                startEndingSequence();
-                            } else {
-                                showScreen('screen-cafe');
-                            }
-                        });
-                    }, { once: true });
-                });
+                presentMonologueScreen(pendingMilestone);
                 return;
             }
 
@@ -712,6 +699,26 @@ function handleOSNotificationClick(notificationType, message) {
 /**
  * アプリ起動時の通知表示を管理する（通常起動時のみ）
  */
+function presentMonologueScreen(milestone) {
+    playFadeTransition(() => {
+        localStorage.setItem('monologuePendingMilestone', String(milestone));
+        showScreen('screen-monologue');
+        const monologueScreen = document.getElementById('screen-monologue');
+        monologueScreen.addEventListener('click', function() {
+            localStorage.removeItem('monologuePendingMilestone');
+            localStorage.removeItem('talkAbandonRescueBackLeft');
+            localStorage.removeItem('talkAbandonRescueMonologueExit');
+            playFadeTransition(() => {
+                if (milestone === 40) {
+                    startEndingSequence();
+                } else {
+                    showScreen('screen-cafe');
+                }
+            });
+        }, { once: true });
+    });
+}
+
 function handleAppLaunchNotification() {
         if (getTotalTasksCompleted() >= 40) return;
     if (document.visibilityState !== 'visible') return;
