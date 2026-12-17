@@ -879,6 +879,7 @@ document.addEventListener('visibilitychange', function() {
         }
                 if (currentScreenId === 'screen-line') {
             localStorage.removeItem('talkResumeMark');
+            localStorage.setItem('talkReadConfirmedTime', Date.now().toString());
             handleTalkReplayHiddenOnTalkScreen();
             if (!localStorage.getItem('talkReplayPending')) {
             const prevTotal = getPreviousTotalTasks();
