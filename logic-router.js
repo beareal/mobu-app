@@ -1187,6 +1187,7 @@ const fakeBanner = document.getElementById('fake-notification-banner');
                             }
                              oneeMessageUsed = true;
                              localStorage.removeItem('pendingOneeMessage');
+                             if (localStorage.getItem('currentBannerType') === 'onee') { localStorage.removeItem('currentBannerType'); }
                          } else {
                                                    appendLineMessage('user', userTaskReportText, initialDelay);
                              initialDelay += 1500;
@@ -2088,6 +2089,7 @@ function startTalkReplay() {
                     localStorage.removeItem('oneeResumeLevel');
                     localStorage.removeItem('pendingOneeMessage');
                     localStorage.removeItem('talkResumeOnee');
+                    if (localStorage.getItem('currentBannerType') === 'onee') { localStorage.removeItem('currentBannerType'); }
                 } else if (context.variant === 'followup') {
                     if (!localStorage.getItem('recoveryFollowUpShownAt')) {
                         localStorage.setItem('recoveryFollowUpShownAt', Date.now().toString());
