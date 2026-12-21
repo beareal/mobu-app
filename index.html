@@ -474,26 +474,29 @@
         <h2>設定</h2>
 
         <!-- ニックネーム変更エリア -->
-        <div class="setting-item" style="border-left: 4px solid #D0E0FB;">
+        <div class="setting-item">
             <label for="setting-nickname-input">ニックネーム変更</label>
-            <input type="text" id="setting-nickname-input" placeholder="新しいニックネーム">
-            <button id="save-nickname-button" class="btn-primary">保存</button>
+            <div class="setting-nickname-row">
+                <input type="text" id="setting-nickname-input" placeholder="新しいニックネーム">
+                <button id="save-nickname-button" class="btn-primary">保存</button>
+            </div>
         </div>
 
         <!-- タスク変更エリア -->
-        <div class="setting-item" style="border-left: 4px solid #F2C9DB;">
-            <p>現在のタスクをリセットして、選び直します。</p>
-            <button id="reset-tasks-button" class="btn-secondary">タスクを変更する</button>
-        </div>
+        <button type="button" id="reset-tasks-button" class="setting-link-card">
+            <img src="assets/icon_task_24.svg" alt="">
+            <span class="setting-link-label">タスクを変更する</span>
+            <span class="setting-link-arrow">›</span>
+        </button>
 
         <!-- ベアからの通知エリア（中身は後で実装） -->
-        <div class="setting-item" style="border-left: 4px solid #E6E6FA;">
-            <p>ベアからの通知</p>
-            <p id="notification-status-text"></p>
-            <button id="notification-action-button" class="btn-secondary" style="display:none;"></button>
+        <div class="setting-link-card setting-link-card-static">
+            <img src="assets/icon_bell_24.svg" alt="">
+            <span class="setting-link-label">ベアからの通知</span>
+            <span class="setting-link-arrow">›</span>
         </div>
 
-        <button id="settings-back-button" class="btn-back-link">戻る</button>
+        <button id="settings-back-button" class="btn-back-link">‹ 戻る</button>
     </div>
 </div>
 
