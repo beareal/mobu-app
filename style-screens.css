@@ -774,7 +774,8 @@ justify-content: center;
 }
 
 /* B-4-2: ベアからの通知設定画面 背景（格子模様・メインカラー版） */
-#screen-notification-settings {
+#screen-notification-settings,
+#screen-faq {
 background-image: url('assets/ui_deco_line_main.svg');
 background-size: 50px 50px;
 }

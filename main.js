@@ -598,6 +598,13 @@ if (localStorage.getItem('talkAbandonRescueInTalk') === String(pendingMilestone)
         });
     }
 
+    const faqBackButton = document.getElementById('faq-back-button');
+    if (faqBackButton) {
+        faqBackButton.addEventListener('click', function() {
+            showSettingsScreen();
+        });
+    }
+
 // --- カレンダーのイベント設定（ここから！） ---
 const calTitleEl = document.getElementById('cal-title');
 if (calTitleEl) {
