@@ -598,6 +598,13 @@ if (localStorage.getItem('talkAbandonRescueInTalk') === String(pendingMilestone)
         });
     }
 
+    const faqButton = document.getElementById('faq-button');
+    if (faqButton) {
+        faqButton.addEventListener('click', function() {
+            showScreen('screen-faq');
+        });
+    }
+
     const faqBackButton = document.getElementById('faq-back-button');
     if (faqBackButton) {
         faqBackButton.addEventListener('click', function() {
