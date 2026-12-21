@@ -474,19 +474,26 @@
         <h2>設定</h2>
 
         <!-- ニックネーム変更エリア -->
-        <div class="setting-item">
+        <div class="setting-item" style="background-color: #D0E0FB;">
             <label for="setting-nickname-input">ニックネーム変更</label>
             <input type="text" id="setting-nickname-input" placeholder="新しいニックネーム">
             <button id="save-nickname-button" class="btn-primary">保存</button>
         </div>
 
         <!-- タスク変更エリア -->
-        <div class="setting-item">
+        <div class="setting-item" style="background-color: #F2C9DB;">
             <p>現在のタスクをリセットして、選び直します。</p>
             <button id="reset-tasks-button" class="btn-secondary">タスクを変更する</button>
         </div>
 
-        <button id="settings-back-button" class="btn-secondary">戻る</button>
+        <!-- ベアからの通知エリア（中身は後で実装） -->
+        <div class="setting-item" style="background-color: #E6E6FA;">
+            <p>ベアからの通知</p>
+            <p id="notification-status-text"></p>
+            <button id="notification-action-button" class="btn-secondary" style="display:none;"></button>
+        </div>
+
+        <button id="settings-back-button" class="btn-back-link">戻る</button>
     </div>
 </div>
 

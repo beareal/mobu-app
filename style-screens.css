@@ -669,6 +669,28 @@ font-size: 16px;
 cursor: pointer;
 }
 
+/* B-4: 設定画面カード */
+.setting-item {
+border-radius: 12px;
+padding: 12px;
+margin-bottom: 16px;
+}
+
+/* 設定画面 戻るリンク */
+.btn-back-link {
+width: 100%;
+padding: 12px;
+margin-top: 10px;
+background: none;
+border: none;
+color: var(--text-light);
+font-family: 'M PLUS Rounded 1c', sans-serif;
+font-weight: var(--font-medium);
+font-size: 14px;
+cursor: pointer;
+text-align: center;
+}
+
 /* =========================================
 Phase 5-1.5: B-1 ホーム画面ナビゲーション
 ========================================= */
