@@ -798,6 +798,25 @@ color: var(--text-light);
 margin-top: 16px;
 }
 
+/* B-4-3: よくある質問画面の質問文 */
+.faq-question {
+margin-top: 12px;
+font-weight: var(--font-medium);
+text-align: left;
+}
+
+.faq-question:first-child {
+margin-top: 4px;
+}
+
+/* B-4-3: よくある質問画面の回答文 */
+.faq-answer {
+margin-top: 4px;
+font-size: 14px;
+color: var(--text-light);
+text-align: left;
+}
+
 /* =========================================
 Phase 5-1.5: B-1 ホーム画面ナビゲーション
 ========================================= */
