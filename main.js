@@ -584,6 +584,20 @@ if (localStorage.getItem('talkAbandonRescueInTalk') === String(pendingMilestone)
         });
     }
 
+    const notificationSettingsButton = document.getElementById('notification-settings-button');
+    if (notificationSettingsButton) {
+        notificationSettingsButton.addEventListener('click', function() {
+            showNotificationSettingsScreen();
+        });
+    }
+
+    const notificationSettingsBackButton = document.getElementById('notification-settings-back-button');
+    if (notificationSettingsBackButton) {
+        notificationSettingsBackButton.addEventListener('click', function() {
+            showSettingsScreen();
+        });
+    }
+
 // --- カレンダーのイベント設定（ここから！） ---
 const calTitleEl = document.getElementById('cal-title');
 if (calTitleEl) {

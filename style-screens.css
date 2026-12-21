@@ -773,6 +773,30 @@ align-items: center;
 justify-content: center;
 }
 
+/* B-4-2: ベアからの通知設定画面 背景（格子模様・メインカラー版） */
+#screen-notification-settings {
+background-image: url('assets/ui_deco_line_main.svg');
+background-size: 50px 50px;
+}
+
+/* B-4-2: 通知設定画面の状態テキスト */
+.notification-settings-status {
+margin-top: 8px;
+font-weight: var(--font-medium);
+}
+
+/* B-4-2: 通知設定画面の案内テキスト */
+.notification-settings-guidance {
+margin-top: 8px;
+font-size: 14px;
+color: var(--text-light);
+}
+
+/* B-4-2: 通知設定画面の許可ボタン */
+#notification-settings-content .btn-primary {
+margin-top: 16px;
+}
+
 /* =========================================
 Phase 5-1.5: B-1 ホーム画面ナビゲーション
 ========================================= */

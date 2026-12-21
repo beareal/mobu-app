@@ -489,14 +489,23 @@
             <span class="setting-link-arrow">›</span>
         </button>
 
-        <!-- ベアからの通知エリア（中身は後で実装） -->
-        <div class="setting-link-card setting-link-card-static">
+        <!-- ベアからの通知エリア -->
+        <button type="button" id="notification-settings-button" class="setting-link-card">
             <img src="assets/icon_bell_24.svg" alt="">
             <span class="setting-link-label">ベアからの通知</span>
             <span class="setting-link-arrow">›</span>
-        </div>
+        </button>
 
         <button id="settings-back-button" class="btn-back-link">‹ 戻る</button>
+    </div>
+</div>
+
+<!-- B-4-2: ベアからの通知設定画面 -->
+<div id="screen-notification-settings" class="screen">
+    <div class="container">
+        <h2>ベアからの通知</h2>
+        <div id="notification-settings-content" class="setting-item"></div>
+        <button id="notification-settings-back-button" class="btn-back-link">‹ 戻る</button>
     </div>
 </div>
 

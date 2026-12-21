@@ -2972,6 +2972,65 @@ function showSettingsScreen() {
     }
 }
 
+/**
+ * ベアからの通知設定画面の表示と内容の更新を行う
+ */
+function showNotificationSettingsScreen() {
+    showScreen('screen-notification-settings');
+    renderNotificationSettingsContent();
+}
+
+/**
+ * 通知設定画面の内容を現在の許可状態と起動形態に応じて描画する
+ */
+function renderNotificationSettingsContent() {
+    const contentEl = document.getElementById('notification-settings-content');
+    if (!contentEl) return;
+    contentEl.innerHTML = '';
+
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
+    const permission = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
+
+    const addText = (text, className) => {
+        const el = document.createElement('p');
+        el.className = className;
+        el.textContent = text;
+        contentEl.appendChild(el);
+    };
+
+    if (permission === 'unsupported') {
+        addText('この端末では通知を利用できません', 'notification-settings-status');
+        return;
+    }
+
+    if (permission === 'granted') {
+        addText('通知は許可されています', 'notification-settings-status');
+    } else if (permission === 'denied') {
+        addText('通知は拒否されています', 'notification-settings-status');
+        addText('通知を受け取るには、端末の設定でこのアプリの通知を許可してください。', 'notification-settings-guidance');
+    } else {
+        addText('通知はまだ許可されていません', 'notification-settings-status');
+        const allowButton = document.createElement('button');
+        allowButton.type = 'button';
+        allowButton.className = 'btn-primary';
+        allowButton.textContent = '許可する';
+        allowButton.addEventListener('click', async function() {
+            allowButton.disabled = true;
+            try {
+                await requestNotificationPermission();
+            } catch (e) {
+                console.error('通知許可の取得に失敗:', e);
+            }
+            renderNotificationSettingsContent();
+        });
+        contentEl.appendChild(allowButton);
+    }
+
+    if (!isStandalone) {
+        addText('ブラウザで開いているため通知は届きません。ホーム画面に追加して開くと届きます。', 'notification-settings-guidance');
+    }
+}
+
 // ===============================================
 // Phase3-X: フェイク通知UI ロジック
 // ===============================================
