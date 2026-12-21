@@ -672,7 +672,7 @@ cursor: pointer;
 /* B-4: 設定画面 背景の格子模様（ui_welcome.png と同系統の手書き風細線） */
 #screen-settings {
 background-image: url('assets/ui_deco_line.svg');
-background-size: 140px 140px;
+background-size: 105px 105px;
 }
 
 /* B-4: 設定画面カード */
