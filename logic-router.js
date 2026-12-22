@@ -3003,6 +3003,11 @@ function renderNotificationSettingsContent() {
         return;
     }
 
+    if (!isStandalone) {
+        addText('ブラウザで開いているため通知は届きません。ホーム画面に追加して開くと届きます。', 'notification-settings-guidance');
+        return;
+    }
+
     if (permission === 'granted') {
         addText('通知は許可されています', 'notification-settings-status');
     } else if (permission === 'denied') {
@@ -3024,10 +3029,6 @@ function renderNotificationSettingsContent() {
             renderNotificationSettingsContent();
         });
         contentEl.appendChild(allowButton);
-    }
-
-    if (!isStandalone) {
-        addText('ブラウザで開いているため通知は届きません。ホーム画面に追加して開くと届きます。', 'notification-settings-guidance');
     }
 }
 
