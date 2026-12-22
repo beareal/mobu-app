@@ -780,6 +780,15 @@ background-image: url('assets/ui_deco_line_main.svg');
 background-size: 50px 50px;
 }
 
+/* B-4-3: よくある質問画面のテキスト左揃え */
+#screen-faq .container {
+text-align: left;
+}
+
+#screen-faq .container p {
+text-align: left;
+}
+
 /* B-4-2: 通知設定画面の状態テキスト */
 .notification-settings-status {
 margin-top: 8px;
