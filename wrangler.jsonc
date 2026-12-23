@@ -1,12 +1,19 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "mobu",
+  "name": "mobu-app",
   "main": "worker.js",
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
     "run_worker_first": ["/", "/send-notifications"]
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "narimob-db",
+      "database_id": "335ef715-b170-405b-9129-26a768d12514"
+    }
+  ],
   "keep_vars": true,
   "compatibility_date": "2026-07-13",
   "observability": {
