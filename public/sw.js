@@ -34,8 +34,9 @@ messaging.onBackgroundMessage((payload) => {
 const body = payload.data?.body || "";
 const tag = payload.data?.tag || "default";
 
+  const iconUrl = new URL('assets/images/icons/mobu_notification_icon.webp', self.registration.scope).href;
   self.registration.showNotification(title, {
-    icon: '/mobu-app/assets/images/icons/mobu_notification_icon.webp',
+    icon: iconUrl,
     body: body,
     tag: tag,
   });
@@ -44,7 +45,7 @@ const tag = payload.data?.tag || "default";
 // 通知クリック時の処理
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = 'https://beareal.github.io/mobu-app/?from=notification';
+  const targetUrl = new URL('?from=notification', self.registration.scope).href;
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {

@@ -1,9 +1,9 @@
 {
   "name": "なりたい私とモブくん",
   "short_name": "なりモブ",
-  "id": "/mobu-app/",
-  "start_url": "/mobu-app/",
-  "scope": "/mobu-app/",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "launch_handler": { "client_mode": "focus-existing" },
   "theme_color": "#badac5",

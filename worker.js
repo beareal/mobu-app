@@ -5,8 +5,12 @@ export default {
     if (url.pathname === '/favicon.ico') {
       return new Response(null, { status: 204 });
     }
-    await sendNotifications(env);
-    return new Response("sent ok");
+    const acceptsHtml = (request.headers.get('Accept') || '').includes('text/html');
+    if (url.pathname === '/send-notifications' || (url.pathname === '/' && !acceptsHtml)) {
+      await sendNotifications(env);
+      return new Response("sent ok");
+    }
+    return env.ASSETS.fetch(request);
   }
 };
 
