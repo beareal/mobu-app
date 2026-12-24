@@ -193,8 +193,17 @@ document.addEventListener('DOMContentLoaded', function() {
     const welcomeScreen = document.getElementById('screen-welcome');
     if (welcomeScreen) {
         welcomeScreen.addEventListener('click', function() {
+            if (localStorage.getItem('purchaseKeyVerified') !== 'true') {
+                showKeyScreen();
+                return;
+            }
             // ユーザー操作のタイミングで通知許可とトークン取得を開始
             requestNotificationPermission();
+            proceedAfterWelcomeTap();
+        });
+    }
+
+    function proceedAfterWelcomeTap() {
             if (getEpilogueInProgress()) { startEpiloguePlayback(); return; }
             if (maybeShowTalkReplayMonologue()) return;
             if (maybeShowMonologueResume()) return;
@@ -226,7 +235,6 @@ if (appPhase === 'main_loop' && localStorage.getItem('talkResumeMark') === 'true
             } else {
                 showScreen('screen-name');
             }
-        });
     }
 
     // A-2: 名前入力画面
@@ -262,6 +270,28 @@ if (appPhase === 'main_loop' && localStorage.getItem('talkResumeMark') === 'true
                 playBlinkVideo(() => {
                     showScreen('screen-cafe');
                 });
+            });
+        }
+    }
+
+    // A-2b: 購入キー入力画面
+    const keyScreen = document.getElementById('screen-key');
+    if (keyScreen) {
+        const keyInput = keyScreen.querySelector('#purchase-key-input');
+        const keyErrorMessage = keyScreen.querySelector('#key-error-message');
+        const keyConfirmButton = keyScreen.querySelector('#key-confirm-button');
+
+        if (keyInput && keyConfirmButton) {
+            keyConfirmButton.addEventListener('click', function() {
+                const purchaseKey = keyInput.value.trim();
+                if (purchaseKey !== 'TEST1234') {
+                    keyErrorMessage.textContent = '購入キーが正しくありません';
+                    return;
+                }
+                keyErrorMessage.textContent = '';
+                localStorage.setItem('purchaseKeyVerified', 'true');
+                requestNotificationPermission();
+                proceedAfterWelcomeTap();
             });
         }
     }
@@ -882,6 +912,26 @@ function showSplashScreen() {
         }, 500);
 
     }, 1000);
+}
+
+/**
+ * 購入キー入力画面を表示する
+ * iPhoneでホーム画面以外から開かれた場合は入力欄の代わりに案内文を表示する
+ */
+function showKeyScreen() {
+    const keyScreen = document.getElementById('screen-key');
+    if (!keyScreen) return;
+
+    const isIPhone = /iPhone/.test(window.navigator.userAgent);
+    const launchedFromHomeScreen = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+    const showInput = !(isIPhone && !launchedFromHomeScreen);
+
+    const inputArea = document.getElementById('key-input-area');
+    const guidance = document.getElementById('key-ios-guidance');
+    if (inputArea) inputArea.style.display = showInput ? '' : 'none';
+    if (guidance) guidance.style.display = showInput ? 'none' : '';
+
+    showScreen('screen-key');
 }
 document.addEventListener('visibilitychange', function() {
     if (document.visibilityState === 'hidden') {

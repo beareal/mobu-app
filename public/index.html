@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <title>なりたい私とモブ君</title>
     <link rel="manifest" href="manifest-v3.json">
     <!-- CSSファイルを読み込み -->
@@ -82,6 +83,20 @@
         <input type="text" id="nickname-input" placeholder="ニックネーム（最大10文字）">
         <p class="error-message" id="error-message"></p>
         <button class="btn-primary">次へ</button>
+    </div>
+</div>
+<!-- A-2b: 購入キー入力画面 -->
+<div id="screen-key" class="screen">
+    <div class="container">
+        <div id="key-input-area">
+            <h2>購入キーを入力してください</h2>
+            <input type="text" id="purchase-key-input" placeholder="購入キー（16文字）" maxlength="16">
+            <p class="error-message" id="key-error-message"></p>
+            <button class="btn-primary" id="key-confirm-button">確認</button>
+        </div>
+        <div id="key-ios-guidance" style="display:none;">
+            <h2>ホーム画面に追加して、そこから開いてください</h2>
+        </div>
     </div>
 </div>
 <!-- A-3: タスク選択画面 -->

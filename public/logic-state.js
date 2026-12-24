@@ -239,8 +239,12 @@ function resetAllData() {
     // userId と loopCount 以外の全てのデータを localStorage から削除
     const userId = localStorage.getItem('userId');
     const loopCount = parseInt(localStorage.getItem('loopCount') || '0', 10);
+    const purchaseKeyVerified = localStorage.getItem('purchaseKeyVerified');
     localStorage.clear();
     localStorage.setItem('userId', userId);
+    if (purchaseKeyVerified !== null) {
+        localStorage.setItem('purchaseKeyVerified', purchaseKeyVerified);
+    }
         import('./firebase-config.js').then(({ deleteClearDateFromFirestore }) => {
         deleteClearDateFromFirestore();
     });
