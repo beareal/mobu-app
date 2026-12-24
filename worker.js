@@ -10,9 +10,85 @@ export default {
       await sendNotifications(env);
       return new Response("sent ok");
     }
+    if (url.pathname === '/api/activate-key' && request.method === 'POST') {
+      return activateKey(request, env);
+    }
+    if (url.pathname === '/api/check-device' && request.method === 'POST') {
+      return checkDevice(request, env);
+    }
     return env.ASSETS.fetch(request);
   }
 };
+
+const RATE_LIMIT_MAX = 5;
+const RATE_LIMIT_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+function jsonResponse(obj, status = 200) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+async function activateKey(request, env) {
+  try {
+    const body = await request.json();
+    const key = typeof body?.key === "string" ? body.key.trim() : "";
+    if (!key) {
+      return jsonResponse({ ok: false, reason: "invalid_key" });
+    }
+
+    const keyRow = await env.DB.prepare(
+      "SELECT license_key FROM license_keys WHERE license_key = ?"
+    ).bind(key).first();
+    if (!keyRow) {
+      return jsonResponse({ ok: false, reason: "invalid_key" });
+    }
+
+    const since = Date.now() - RATE_LIMIT_WINDOW_MS;
+    const countRow = await env.DB.prepare(
+      "SELECT COUNT(*) AS c FROM key_inputs WHERE license_key = ? AND accepted = 1 AND input_at > ?"
+    ).bind(key, since).first();
+    const used = Number(countRow?.c ?? 0);
+
+    if (used >= RATE_LIMIT_MAX) {
+      await env.DB.prepare(
+        "INSERT INTO key_inputs (license_key, input_at, accepted) VALUES (?, ?, 0)"
+      ).bind(key, Date.now()).run();
+      return jsonResponse({ ok: false, reason: "rate_limited" });
+    }
+
+    const token = crypto.randomUUID();
+    await env.DB.prepare(
+      "UPDATE license_keys SET device_token = ? WHERE license_key = ?"
+    ).bind(token, key).run();
+    await env.DB.prepare(
+      "INSERT INTO key_inputs (license_key, input_at, accepted) VALUES (?, ?, 1)"
+    ).bind(key, Date.now()).run();
+
+    return jsonResponse({ ok: true, token });
+  } catch (e) {
+    console.error("activateKey error:", e);
+    return jsonResponse({ ok: false, reason: "server_error" }, 500);
+  }
+}
+
+async function checkDevice(request, env) {
+  try {
+    const body = await request.json();
+    const token = typeof body?.token === "string" ? body.token : "";
+    if (!token) {
+      return jsonResponse({ ok: true, valid: false });
+    }
+    const row = await env.DB.prepare(
+      "SELECT license_key FROM license_keys WHERE device_token = ?"
+    ).bind(token).first();
+    return jsonResponse({ ok: true, valid: !!row });
+  } catch (e) {
+    console.error("checkDevice error:", e);
+    return jsonResponse({ ok: false, reason: "server_error" }, 500);
+  }
+}
 
 const MESSAGES = [
   "お疲れ様🐻 タスクは順調？今日撒いた小さな種、花が咲く日は案外近いかも🌷",

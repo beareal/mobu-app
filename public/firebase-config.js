@@ -41,6 +41,10 @@ export async function initializeFCM() {
       console.log('FCMトークン取得成功:', token);
       localStorage.setItem('fcmToken', token);
 
+      if (globalThis.verifyDeviceValidity && !(await globalThis.verifyDeviceValidity())) {
+        return token;
+      }
+
       const userId = localStorage.getItem('userId');
 
       const schedule = JSON.parse(localStorage.getItem('notificationSchedule') || '{}');
@@ -74,6 +78,10 @@ export async function saveClearDateToFirestore() {
     const db = getFirestore(app);
     const clearDate = new Date().toISOString().split('T')[0];
 
+    if (globalThis.verifyDeviceValidity && !(await globalThis.verifyDeviceValidity())) {
+      return;
+    }
+
     await setDoc(doc(db, 'users', userId), {
       clearDate: clearDate
     }, { merge: true });
@@ -95,6 +103,10 @@ export async function deleteClearDateFromFirestore() {
   try {
     const userId = localStorage.getItem('userId');
     const db = getFirestore(app);
+
+    if (globalThis.verifyDeviceValidity && !(await globalThis.verifyDeviceValidity())) {
+      return;
+    }
 
     await setDoc(doc(db, 'users', userId), {
       clearDate: deleteField()

@@ -17,6 +17,80 @@ localStorage.setItem('userId', userId);
 return userId;
 }
 
+// ===============================================
+// 購入キー認証：サーバーAPIとの通信
+// ===============================================
+
+async function postKeyApi(path, payload) {
+    const res = await fetch(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('key api ' + res.status);
+    return res.json();
+}
+
+/**
+ * 購入キーをサーバーで照合・有効化する
+ * @returns {Promise<{status:'ok',token:string}|{status:'invalid_key'}|{status:'rate_limited'}|{status:'network_error'}>}
+ */
+async function activatePurchaseKeyApi(key) {
+    try {
+        const data = await postKeyApi('/api/activate-key', { key });
+        if (data && data.ok === true && data.token) return { status: 'ok', token: data.token };
+        if (data && data.reason === 'rate_limited') return { status: 'rate_limited' };
+        return { status: 'invalid_key' };
+    } catch (e) {
+        console.error('購入キーの照合に失敗:', e);
+        return { status: 'network_error' };
+    }
+}
+
+/**
+ * 保存済み端末トークンがまだ有効かサーバーに確認する
+ * @returns {Promise<'valid'|'invalid'|'unknown'>} unknown=通信失敗など判定不能
+ */
+async function checkDeviceTokenApi(token) {
+    try {
+        const data = await postKeyApi('/api/check-device', { token });
+        if (data && data.ok === true) return data.valid === true ? 'valid' : 'invalid';
+        return 'unknown';
+    } catch (e) {
+        console.error('端末の有効性確認に失敗:', e);
+        return 'unknown';
+    }
+}
+
+/**
+ * 端末がまだ有効かサーバーに確認する。
+ * 「トークン不一致」と明確に返った時だけ購入キー確認済みを取り消してキー入力画面へ戻す。
+ * 通信失敗・サーバーエラー・トークン未保存の場合は何もせず true を返す。
+ * @returns {Promise<boolean>} false=無効と判定されキー画面へ戻した
+ */
+async function verifyDeviceValidity() {
+    if (localStorage.getItem('purchaseKeyVerified') !== 'true') return true;
+    const token = localStorage.getItem('deviceToken');
+    if (!token) return true;
+    const result = await checkDeviceTokenApi(token);
+    if (result === 'invalid') {
+        handleDeviceInvalidated();
+        return false;
+    }
+    return true;
+}
+
+/**
+ * 別端末でキーが入力されてこの端末が無効になった時の処理。
+ * 進行データには触れず、キー再入力で復帰できる状態にする。
+ */
+function handleDeviceInvalidated() {
+    localStorage.setItem('purchaseKeyVerified', 'false');
+    const err = document.getElementById('key-error-message');
+    if (err) err.textContent = '別の端末でキーが入力されたため、この端末は使えなくなりました';
+    showKeyScreen();
+}
+
 /**
 
 LocalStorageに保存されたタスクを読み込み、ホーム画面の表示を更新する
@@ -240,10 +314,14 @@ function resetAllData() {
     const userId = localStorage.getItem('userId');
     const loopCount = parseInt(localStorage.getItem('loopCount') || '0', 10);
     const purchaseKeyVerified = localStorage.getItem('purchaseKeyVerified');
+    const deviceToken = localStorage.getItem('deviceToken');
     localStorage.clear();
     localStorage.setItem('userId', userId);
     if (purchaseKeyVerified !== null) {
         localStorage.setItem('purchaseKeyVerified', purchaseKeyVerified);
+    }
+    if (deviceToken !== null) {
+        localStorage.setItem('deviceToken', deviceToken);
     }
         import('./firebase-config.js').then(({ deleteClearDateFromFirestore }) => {
         deleteClearDateFromFirestore();

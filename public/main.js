@@ -161,7 +161,7 @@ const checkbox = chipEl.querySelector('.chip-checkbox');
     }, 2000);
 }
 // DOMが読み込まれたらアプリを初期化
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', async function() {
     // 1. 基礎データとサボり判定を最優先で実行（UIのチラつき防止）
     if (getTotalTasksCompleted() === 0) preloadIntroImages();
    preloadImage('assets/text/Fin.webp');
@@ -192,11 +192,16 @@ document.addEventListener('DOMContentLoaded', function() {
     // A-1: ウェルカム画面
     const welcomeScreen = document.getElementById('screen-welcome');
     if (welcomeScreen) {
-        welcomeScreen.addEventListener('click', function() {
+        welcomeScreen.addEventListener('click', async function() {
             if (localStorage.getItem('purchaseKeyVerified') !== 'true') {
                 showKeyScreen();
                 return;
             }
+            if (welcomeScreen.dataset.deviceChecking === '1') return;
+            welcomeScreen.dataset.deviceChecking = '1';
+            const deviceOk = await verifyDeviceValidity();
+            delete welcomeScreen.dataset.deviceChecking;
+            if (!deviceOk) return;
             // ユーザー操作のタイミングで通知許可とトークン取得を開始
             requestNotificationPermission();
             proceedAfterWelcomeTap();
@@ -282,16 +287,26 @@ if (appPhase === 'main_loop' && localStorage.getItem('talkResumeMark') === 'true
         const keyConfirmButton = keyScreen.querySelector('#key-confirm-button');
 
         if (keyInput && keyConfirmButton) {
-            keyConfirmButton.addEventListener('click', function() {
+            keyConfirmButton.addEventListener('click', async function() {
                 const purchaseKey = keyInput.value.trim();
-                if (purchaseKey !== 'TEST1234') {
-                    keyErrorMessage.textContent = '購入キーが正しくありません';
+                keyErrorMessage.textContent = '';
+                keyConfirmButton.disabled = true;
+                const result = await activatePurchaseKeyApi(purchaseKey);
+                keyConfirmButton.disabled = false;
+                if (result.status === 'ok') {
+                    localStorage.setItem('deviceToken', result.token);
+                    localStorage.setItem('purchaseKeyVerified', 'true');
+                    requestNotificationPermission();
+                    proceedAfterWelcomeTap();
                     return;
                 }
-                keyErrorMessage.textContent = '';
-                localStorage.setItem('purchaseKeyVerified', 'true');
-                requestNotificationPermission();
-                proceedAfterWelcomeTap();
+                if (result.status === 'rate_limited') {
+                    keyErrorMessage.textContent = '入力回数の上限に達しました。時間をおいて再度お試しください（最長24時間）';
+                } else if (result.status === 'network_error') {
+                    keyErrorMessage.textContent = '通信に失敗しました。電波の良い場所で再度お試しください';
+                } else {
+                    keyErrorMessage.textContent = '購入キーが正しくありません';
+                }
             });
         }
     }
@@ -740,7 +755,11 @@ if (notifUnwatchedMark) {
         }
         }
     }
-    if (!epilogueResumed) showSplashScreen();
+    if (!epilogueResumed) {
+        const deviceOk = await verifyDeviceValidity();
+        if (!deviceOk) return;
+        showSplashScreen();
+    }
 
 });
 
@@ -997,6 +1016,11 @@ document.addEventListener('visibilitychange', function() {
         if (bannerAllowedScreens.includes(currentScreenId)) {
             checkAndShowSaboriBanner();
         }
+    }
+});
+document.addEventListener('visibilitychange', function() {
+    if (document.visibilityState === 'visible') {
+        verifyDeviceValidity();
     }
 });
 
