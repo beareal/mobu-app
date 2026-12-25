@@ -296,6 +296,7 @@ if (appPhase === 'main_loop' && localStorage.getItem('talkResumeMark') === 'true
                 if (result.status === 'ok') {
                     localStorage.setItem('deviceToken', result.token);
                     localStorage.setItem('purchaseKeyVerified', 'true');
+                    localStorage.removeItem('deviceInvalidated');
                     requestNotificationPermission();
                     proceedAfterWelcomeTap();
                     return;
@@ -949,6 +950,11 @@ function showKeyScreen() {
     const guidance = document.getElementById('key-ios-guidance');
     if (inputArea) inputArea.style.display = showInput ? '' : 'none';
     if (guidance) guidance.style.display = showInput ? 'none' : '';
+
+    const invalidatedError = document.getElementById('key-error-message');
+    if (invalidatedError && localStorage.getItem('deviceInvalidated') === 'true') {
+        invalidatedError.textContent = '別の端末でキーが入力されたため、この端末は使えなくなりました';
+    }
 
     showScreen('screen-key');
 }

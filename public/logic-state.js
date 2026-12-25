@@ -86,6 +86,7 @@ async function verifyDeviceValidity() {
  */
 function handleDeviceInvalidated() {
     localStorage.setItem('purchaseKeyVerified', 'false');
+    localStorage.setItem('deviceInvalidated', 'true');
     const err = document.getElementById('key-error-message');
     if (err) err.textContent = '別の端末でキーが入力されたため、この端末は使えなくなりました';
     showKeyScreen();
@@ -315,6 +316,7 @@ function resetAllData() {
     const loopCount = parseInt(localStorage.getItem('loopCount') || '0', 10);
     const purchaseKeyVerified = localStorage.getItem('purchaseKeyVerified');
     const deviceToken = localStorage.getItem('deviceToken');
+    const deviceInvalidated = localStorage.getItem('deviceInvalidated');
     localStorage.clear();
     localStorage.setItem('userId', userId);
     if (purchaseKeyVerified !== null) {
@@ -322,6 +324,9 @@ function resetAllData() {
     }
     if (deviceToken !== null) {
         localStorage.setItem('deviceToken', deviceToken);
+    }
+    if (deviceInvalidated !== null) {
+        localStorage.setItem('deviceInvalidated', deviceInvalidated);
     }
         import('./firebase-config.js').then(({ deleteClearDateFromFirestore }) => {
         deleteClearDateFromFirestore();
