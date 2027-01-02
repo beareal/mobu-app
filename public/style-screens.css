@@ -1279,7 +1279,7 @@ object-fit: contain; / 待機中のクマは、見切れないように「収め
     position: absolute;
     left: 0;
     right: 0;
-    height: 12vh;
+    height: max(12vh, 170px);
     background-color: #000000;
     z-index: 10;
 }
@@ -1294,15 +1294,20 @@ object-fit: contain; / 待機中のクマは、見切れないように「収め
 
 .cinematic-subtitle-area {
     position: absolute;
-    bottom: 14vh;
+    bottom: 0;
     left: 0;
     right: 0;
+    height: max(12vh, 170px);
     padding: 0 24px;
     z-index: 11;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     text-align: center;
 }
 
 .cinematic-subtitle-text {
+    margin: 0;
     font-family: 'Zen Kurenaido', sans-serif;
     font-size: 18px;
     color: #ffffff;
